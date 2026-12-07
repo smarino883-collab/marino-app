@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Wrench, Plus, X, Trash2, Download } from 'lucide-react'
+import { Wrench, Plus, X, Trash2, Download, Image, CheckCircle } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
 
@@ -20,6 +20,8 @@ export default function AdminInterventi() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [detail, setDetail] = useState(null)
+  const [fotoUrls, setFotoUrls] = useState({})
   const [form, setForm] = useState({
     titolo: '',
     descrizione: '',
@@ -31,6 +33,14 @@ export default function AdminInterventi() {
   useEffect(() => {
     loadAll()
   }, [])
+
+  useEffect(() => {
+    if (detail && detail.foto_paths && detail.foto_paths.length) {
+      loadFotoUrls(detail.foto_paths)
+    } else {
+      setFotoUrls({})
+    }
+  }, [detail && detail.id, detail && detail.foto_paths])
 
   async function loadAll() {
     setLoading(true)
@@ -46,6 +56,15 @@ export default function AdminInterventi() {
     setFornitori(f.data || [])
     setCondomini(c.data || [])
     setLoading(false)
+  }
+
+  async function loadFotoUrls(paths) {
+    const urls = {}
+    for (const path of paths) {
+      const { data } = await supabase.storage.from('segnalazioni').createSignedUrl(path, 3600)
+      if (data && data.signedUrl) urls[path] = data.signedUrl
+    }
+    setFotoUrls(urls)
   }
 
   async function handleCreate(e) {
@@ -85,10 +104,10 @@ export default function AdminInterventi() {
       return
     }
 
-    // Avviso in bacheca per i condomini
     try {
-      const nomeForn =
-        fornitore ? fornitore.ragione_sociale || fornitore.nome : 'non ancora assegnato'
+      const nomeForn = fornitore
+        ? fornitore.ragione_sociale || fornitore.nome
+        : 'non ancora assegnato'
       await supabase.from('notizie').insert({
         condominio_id: form.condominio_id,
         titolo: 'Nuovo intervento: ' + form.titolo,
@@ -124,6 +143,18 @@ export default function AdminInterventi() {
       .from('interventi')
       .update({ fornitore_id: fornitoreId, stato: 'aperto' })
       .eq('id', id)
+    loadAll()
+  }
+
+  async function setStato(id, stato) {
+    const updates = { stato, updated_at: new Date().toISOString() }
+    if (stato === 'chiuso') updates.data_fine = new Date().toISOString()
+    const { error } = await supabase.from('interventi').update(updates).eq('id', id)
+    if (error) {
+      alert('Errore: ' + error.message)
+      return
+    }
+    if (detail && detail.id === id) setDetail({ ...detail, ...updates })
     loadAll()
   }
 
@@ -264,7 +295,26 @@ export default function AdminInterventi() {
                   ? ' · ' + format(new Date(i.created_at), 'd MMM yyyy', { locale: it })
                   : ''}
               </p>
+              {i.note_fornitore ? (
+                <div className="mt-2 bg-amber-50 border border-amber-100 rounded-lg p-2 text-xs text-slate-700 whitespace-pre-wrap">
+                  <span className="font-medium text-amber-800">Note fornitore:</span>
+                  {'\n'}
+                  {i.note_fornitore}
+                </div>
+              ) : null}
+              {i.foto_paths && i.foto_paths.length > 0 ? (
+                <p className="text-xs text-teal-700 mt-1 flex items-center gap-1">
+                  <Image size={12} /> {i.foto_paths.length} foto del fornitore
+                </p>
+              ) : null}
               <div className="flex flex-wrap gap-2 mt-3">
+                <button
+                  type="button"
+                  onClick={() => setDetail(i)}
+                  className="text-xs px-3 py-1.5 bg-teal-50 text-teal-800 rounded-lg"
+                >
+                  Dettaglio
+                </button>
                 {i.file_path ? (
                   <button
                     type="button"
@@ -290,6 +340,23 @@ export default function AdminInterventi() {
                     ))}
                   </select>
                 ) : null}
+                {i.stato !== 'chiuso' ? (
+                  <button
+                    type="button"
+                    onClick={() => setStato(i.id, 'chiuso')}
+                    className="text-xs px-3 py-1.5 bg-green-50 text-green-800 rounded-lg flex items-center gap-1"
+                  >
+                    <CheckCircle size={12} /> Chiudi
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setStato(i.id, 'aperto')}
+                    className="text-xs px-3 py-1.5 bg-blue-50 text-blue-800 rounded-lg"
+                  >
+                    Riapri
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => handleDelete(i.id, i.titolo, i.file_path)}
@@ -302,6 +369,93 @@ export default function AdminInterventi() {
           ))}
         </div>
       )}
+
+      {detail ? (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto shadow-xl">
+            <div className="flex justify-between mb-4">
+              <h2 className="font-semibold text-lg">Dettaglio intervento</h2>
+              <button type="button" onClick={() => setDetail(null)}>
+                <X size={20} />
+              </button>
+            </div>
+            <h3 className="font-medium text-slate-800">{detail.titolo}</h3>
+            <p className="text-sm text-slate-500 mt-1">
+              {detail.condominio && detail.condominio.nome}
+              {detail.fornitore
+                ? ' · Fornitore: ' + (detail.fornitore.ragione_sociale || detail.fornitore.nome)
+                : ''}
+            </p>
+            <span
+              className={
+                'inline-block mt-2 text-xs px-2 py-0.5 rounded-full ' +
+                ((STATI[detail.stato] && STATI[detail.stato].color) || '')
+              }
+            >
+              {(STATI[detail.stato] && STATI[detail.stato].label) || detail.stato}
+            </span>
+            {detail.descrizione ? (
+              <p className="text-sm text-slate-700 mt-3 bg-slate-50 rounded-xl p-3">{detail.descrizione}</p>
+            ) : null}
+            {detail.note_fornitore ? (
+              <div className="mt-3">
+                <h4 className="text-sm font-medium text-slate-700 mb-1">Note fornitore</h4>
+                <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-sm whitespace-pre-wrap">
+                  {detail.note_fornitore}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 mt-3">Nessuna nota del fornitore</p>
+            )}
+            {detail.foto_paths && detail.foto_paths.length > 0 ? (
+              <div className="mt-3">
+                <h4 className="text-sm font-medium text-slate-700 mb-2">Foto fornitore</h4>
+                <div className="grid grid-cols-3 gap-2">
+                  {detail.foto_paths.map((path) => (
+                    <div key={path} className="aspect-square rounded-xl overflow-hidden bg-slate-100">
+                      {fotoUrls[path] ? (
+                        <a href={fotoUrls[path]} target="_blank" rel="noreferrer">
+                          <img src={fotoUrls[path]} alt="Foto" className="w-full h-full object-cover" />
+                        </a>
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-slate-300">
+                          <Image size={24} />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <div className="flex flex-wrap gap-2 mt-4">
+              {detail.stato !== 'chiuso' ? (
+                <button
+                  type="button"
+                  onClick={() => setStato(detail.id, 'chiuso')}
+                  className="text-sm px-4 py-2 bg-green-600 text-white rounded-xl"
+                >
+                  Chiudi intervento
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setStato(detail.id, 'aperto')}
+                  className="text-sm px-4 py-2 bg-blue-600 text-white rounded-xl"
+                >
+                  Riapri intervento
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setDetail(null)}
+                className="text-sm px-4 py-2 bg-slate-100 rounded-xl"
+              >
+                Chiudi finestra
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
