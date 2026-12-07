@@ -101,13 +101,18 @@ export default function InterventiFornitore() {
     const nuovePath = [...(detail.foto_paths || [])]
 
     for (const file of files) {
-      const ext = file.name.split('.').pop()
+      const ext = (file.name && file.name.split('.').pop()) || 'jpg'
       const path =
-        'interventi/' + detail.id + '/' + Date.now() + '_' + Math.random().toString(36).slice(2) + '.' + ext
+        'interventi/' +
+        detail.id +
+        '/' +
+        Date.now() +
+        '_' +
+        Math.random().toString(36).slice(2) +
+        '.' +
+        ext
       const { error } = await supabase.storage.from('segnalazioni').upload(path, file)
-      if (!error) {
-        nuovePath.push(path)
-      }
+      if (!error) nuovePath.push(path)
     }
 
     await supabase
@@ -124,7 +129,9 @@ export default function InterventiFornitore() {
   async function eliminaFoto(path) {
     if (!detail || !confirm('Eliminare questa foto?')) return
     const nuovePath = (detail.foto_paths || []).filter((p) => p !== path)
-    await supabase.storage.from('segnalazioni').remove([path])
+    try {
+      await supabase.storage.from('segnalazioni').remove([path])
+    } catch (_) {}
     await supabase
       .from('interventi')
       .update({ foto_paths: nuovePath, updated_at: new Date().toISOString() })
@@ -207,7 +214,8 @@ export default function InterventiFornitore() {
                   </div>
                   <span
                     className={
-                      'flex items-center gap-1 text-xs px-2 py-1 rounded-full shrink-0 ' + statoInfo.color
+                      'flex items-center gap-1 text-xs px-2 py-1 rounded-full shrink-0 ' +
+                      statoInfo.color
                     }
                   >
                     <Icon size={12} />
@@ -235,7 +243,11 @@ export default function InterventiFornitore() {
           <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-semibold text-lg">Dettaglio intervento</h2>
-              <button type="button" onClick={() => setDetail(null)} className="p-1 hover:bg-slate-100 rounded">
+              <button
+                type="button"
+                onClick={() => setDetail(null)}
+                className="p-1 hover:bg-slate-100 rounded"
+              >
                 <X size={20} />
               </button>
             </div>
@@ -262,9 +274,11 @@ export default function InterventiFornitore() {
                 ) : null}
               </div>
 
-              {(detail.descrizione || (detail.segnalazione && detail.segnalazione.descrizione)) ? (
+              {detail.descrizione ||
+              (detail.segnalazione && detail.segnalazione.descrizione) ? (
                 <div className="bg-slate-50 rounded-xl p-3 text-sm text-slate-700">
-                  {detail.descrizione || (detail.segnalazione && detail.segnalazione.descrizione)}
+                  {detail.descrizione ||
+                    (detail.segnalazione && detail.segnalazione.descrizione)}
                 </div>
               ) : null}
 
@@ -285,7 +299,7 @@ export default function InterventiFornitore() {
                     type="button"
                     disabled={updating === detail.id}
                     onClick={() => cambiaStato(detail.id, 'aperto')}
-                    className="text-sm bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                    className="text-sm bg-blue-600 text-white px-4 py-2 rounded-lg disabled:opacity-50"
                   >
                     Prendi in carico
                   </button>
@@ -295,7 +309,7 @@ export default function InterventiFornitore() {
                     type="button"
                     disabled={updating === detail.id}
                     onClick={() => cambiaStato(detail.id, 'in_corso')}
-                    className="text-sm bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700 disabled:opacity-50"
+                    className="text-sm bg-amber-600 text-white px-4 py-2 rounded-lg disabled:opacity-50"
                   >
                     Inizia intervento
                   </button>
@@ -305,7 +319,7 @@ export default function InterventiFornitore() {
                     type="button"
                     disabled={updating === detail.id}
                     onClick={() => cambiaStato(detail.id, 'completato')}
-                    className="text-sm bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50"
+                    className="text-sm bg-green-600 text-white px-4 py-2 rounded-lg disabled:opacity-50"
                   >
                     Segna come completato
                   </button>
@@ -341,8 +355,8 @@ export default function InterventiFornitore() {
                             e.stopPropagation()
                             eliminaFoto(path)
                           }}
-                          className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition"
-                          title="Elimina"
+                          className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-90 hover:opacity-100"
+                          title="Elimina foto"
                         >
                           <Trash2 size={12} />
                         </button>
@@ -366,14 +380,13 @@ export default function InterventiFornitore() {
                     type="file"
                     accept="image/*"
                     multiple
-                    capture="environment"
                     className="hidden"
                     onChange={caricaFoto}
                     disabled={uploadingFoto}
                   />
                 </label>
                 <p className="text-xs text-slate-400 mt-1.5 text-center">
-                  Puoi scattare o selezionare più foto
+                  Puoi scattare con la fotocamera o scegliere dalla galleria. Puoi eliminare le foto caricate.
                 </p>
               </div>
 
@@ -399,7 +412,7 @@ export default function InterventiFornitore() {
                     type="button"
                     onClick={salvaNota}
                     disabled={savingNota || !nota.trim()}
-                    className="px-4 py-2 bg-teal-600 text-white rounded-xl text-sm hover:bg-teal-700 disabled:opacity-50"
+                    className="px-4 py-2 bg-teal-600 text-white rounded-xl text-sm disabled:opacity-50"
                   >
                     {savingNota ? '...' : 'Salva'}
                   </button>
