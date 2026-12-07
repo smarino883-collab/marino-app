@@ -27,16 +27,16 @@ export default function InterventiFornitore() {
   const fileRef = useRef(null)
 
   useEffect(() => {
-    if (profile?.id) load()
+    if (profile && profile.id) load()
   }, [profile])
 
   useEffect(() => {
-    if (detail?.foto_paths?.length) {
+    if (detail && detail.foto_paths && detail.foto_paths.length) {
       loadFotoUrls(detail.foto_paths)
     } else {
       setFotoUrls({})
     }
-  }, [detail?.id, detail?.foto_paths])
+  }, [detail && detail.id, detail && detail.foto_paths])
 
   async function load() {
     setLoading(true)
@@ -44,7 +44,7 @@ export default function InterventiFornitore() {
       .from('interventi')
       .select(`
         *,
-        condominio:condomini(nome, indirizzo, citta),
+        condominio:condomini(nome, indirizzo, citta, cap, codice_fiscale),
         segnalazione:segnalazioni(titolo, descrizione, urgenza)
       `)
       .eq('fornitore_id', profile.id)
@@ -57,7 +57,7 @@ export default function InterventiFornitore() {
     const urls = {}
     for (const path of paths) {
       const { data } = await supabase.storage.from('segnalazioni').createSignedUrl(path, 3600)
-      if (data?.signedUrl) urls[path] = data.signedUrl
+      if (data && data.signedUrl) urls[path] = data.signedUrl
     }
     setFotoUrls(urls)
   }
@@ -70,7 +70,7 @@ export default function InterventiFornitore() {
     await supabase.from('interventi').update(updates).eq('id', id)
     await load()
     setUpdating(null)
-    if (detail?.id === id) {
+    if (detail && detail.id === id) {
       setDetail((d) => ({ ...d, ...updates, stato: nuovoStato }))
     }
   }
@@ -102,7 +102,8 @@ export default function InterventiFornitore() {
 
     for (const file of files) {
       const ext = file.name.split('.').pop()
-      const path = `interventi/${detail.id}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
+      const path =
+        'interventi/' + detail.id + '/' + Date.now() + '_' + Math.random().toString(36).slice(2) + '.' + ext
       const { error } = await supabase.storage.from('segnalazioni').upload(path, file)
       if (!error) {
         nuovePath.push(path)
@@ -157,8 +158,12 @@ export default function InterventiFornitore() {
         ].map((s) => (
           <button
             key={s.key}
+            type="button"
             onClick={() => setFiltro(filtro === s.key ? 'tutti' : s.key)}
-            className={'p-3 rounded-xl text-left transition ' + (filtro === s.key ? 'ring-2 ring-teal-500 bg-teal-50' : 'bg-white border border-slate-100')}
+            className={
+              'p-3 rounded-xl text-left transition ' +
+              (filtro === s.key ? 'ring-2 ring-teal-500 bg-teal-50' : 'bg-white border border-slate-100')
+            }
           >
             <div className="text-2xl font-bold text-slate-800">{conteggi[s.key]}</div>
             <div className="text-xs text-slate-500">{s.label}</div>
@@ -178,7 +183,7 @@ export default function InterventiFornitore() {
           {filtrati.map((i) => {
             const statoInfo = STATI[i.stato] || STATI.da_aprire
             const Icon = statoInfo.icon
-            const nFoto = i.foto_paths?.length || 0
+            const nFoto = (i.foto_paths && i.foto_paths.length) || 0
             return (
               <div
                 key={i.id}
@@ -188,25 +193,36 @@ export default function InterventiFornitore() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="font-medium text-slate-800">
-                      {i.titolo || i.segnalazione?.titolo || 'Intervento'}
+                      {i.titolo || (i.segnalazione && i.segnalazione.titolo) || 'Intervento'}
                     </h3>
                     <p className="text-sm text-slate-500 mt-0.5">
-                      {i.condominio?.nome}
-                      {i.condominio?.indirizzo ? ' – ' + i.condominio.indirizzo : ''}
+                      {i.condominio && i.condominio.nome}
+                      {i.condominio && i.condominio.indirizzo ? ' – ' + i.condominio.indirizzo : ''}
                     </p>
+                    {i.condominio && i.condominio.codice_fiscale ? (
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        C.F. condominio: {i.condominio.codice_fiscale}
+                      </p>
+                    ) : null}
                   </div>
-                  <span className={'flex items-center gap-1 text-xs px-2 py-1 rounded-full shrink-0 ' + statoInfo.color}>
+                  <span
+                    className={
+                      'flex items-center gap-1 text-xs px-2 py-1 rounded-full shrink-0 ' + statoInfo.color
+                    }
+                  >
                     <Icon size={12} />
                     {statoInfo.label}
                   </span>
                 </div>
                 <div className="flex items-center gap-3 mt-2 text-xs text-slate-400">
-                  <span>Assegnato il {format(new Date(i.created_at), 'd MMM yyyy', { locale: it })}</span>
-                  {nFoto > 0 && (
+                  <span>
+                    Assegnato il {format(new Date(i.created_at), 'd MMM yyyy', { locale: it })}
+                  </span>
+                  {nFoto > 0 ? (
                     <span className="flex items-center gap-1">
                       <Image size={12} /> {nFoto} foto
                     </span>
-                  )}
+                  ) : null}
                 </div>
               </div>
             )
@@ -214,12 +230,12 @@ export default function InterventiFornitore() {
         </div>
       )}
 
-      {detail && (
+      {detail ? (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-semibold text-lg">Dettaglio intervento</h2>
-              <button onClick={() => setDetail(null)} className="p-1 hover:bg-slate-100 rounded">
+              <button type="button" onClick={() => setDetail(null)} className="p-1 hover:bg-slate-100 rounded">
                 <X size={20} />
               </button>
             </div>
@@ -227,76 +243,104 @@ export default function InterventiFornitore() {
             <div className="space-y-4">
               <div>
                 <h3 className="font-medium text-slate-800 text-lg">
-                  {detail.titolo || detail.segnalazione?.titolo}
+                  {detail.titolo || (detail.segnalazione && detail.segnalazione.titolo)}
                 </h3>
                 <p className="text-sm text-slate-500 mt-1">
-                  {detail.condominio?.nome}
-                  {detail.condominio?.indirizzo && ' – ' + detail.condominio.indirizzo}
-                  {detail.condominio?.citta && ', ' + detail.condominio.citta}
+                  {detail.condominio && detail.condominio.nome}
+                  {detail.condominio && detail.condominio.indirizzo
+                    ? ' – ' + detail.condominio.indirizzo
+                    : ''}
+                  {detail.condominio && detail.condominio.citta
+                    ? ', ' + detail.condominio.citta
+                    : ''}
                 </p>
+                {detail.condominio && detail.condominio.codice_fiscale ? (
+                  <p className="text-sm text-slate-600 mt-1">
+                    <span className="font-medium">C.F. condominio:</span>{' '}
+                    {detail.condominio.codice_fiscale}
+                  </p>
+                ) : null}
               </div>
 
-              {(detail.descrizione || detail.segnalazione?.descrizione) && (
+              {(detail.descrizione || (detail.segnalazione && detail.segnalazione.descrizione)) ? (
                 <div className="bg-slate-50 rounded-xl p-3 text-sm text-slate-700">
-                  {detail.descrizione || detail.segnalazione?.descrizione}
+                  {detail.descrizione || (detail.segnalazione && detail.segnalazione.descrizione)}
                 </div>
-              )}
+              ) : null}
 
               <div className="flex items-center gap-2">
-                <span className={'text-xs px-2 py-1 rounded-full ' + (STATI[detail.stato]?.color || '')}>
-                  {STATI[detail.stato]?.label}
+                <span
+                  className={
+                    'text-xs px-2 py-1 rounded-full ' +
+                    ((STATI[detail.stato] && STATI[detail.stato].color) || '')
+                  }
+                >
+                  {STATI[detail.stato] && STATI[detail.stato].label}
                 </span>
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {detail.stato === 'da_aprire' && (
+                {detail.stato === 'da_aprire' ? (
                   <button
+                    type="button"
                     disabled={updating === detail.id}
                     onClick={() => cambiaStato(detail.id, 'aperto')}
                     className="text-sm bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
                   >
                     Prendi in carico
                   </button>
-                )}
-                {detail.stato === 'aperto' && (
+                ) : null}
+                {detail.stato === 'aperto' ? (
                   <button
+                    type="button"
                     disabled={updating === detail.id}
                     onClick={() => cambiaStato(detail.id, 'in_corso')}
                     className="text-sm bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700 disabled:opacity-50"
                   >
                     Inizia intervento
                   </button>
-                )}
-                {detail.stato === 'in_corso' && (
+                ) : null}
+                {detail.stato === 'in_corso' ? (
                   <button
+                    type="button"
                     disabled={updating === detail.id}
                     onClick={() => cambiaStato(detail.id, 'completato')}
                     className="text-sm bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50"
                   >
                     Segna come completato
                   </button>
-                )}
+                ) : null}
               </div>
 
-              {/* FOTO */}
               <div>
                 <h4 className="text-sm font-medium text-slate-700 mb-2 flex items-center gap-1">
                   <Camera size={14} /> Foto intervento
                 </h4>
 
-                {detail.foto_paths?.length > 0 ? (
+                {detail.foto_paths && detail.foto_paths.length > 0 ? (
                   <div className="grid grid-cols-3 gap-2 mb-3">
                     {detail.foto_paths.map((path) => (
-                      <div key={path} className="relative group aspect-square rounded-xl overflow-hidden bg-slate-100">
+                      <div
+                        key={path}
+                        className="relative group aspect-square rounded-xl overflow-hidden bg-slate-100"
+                      >
                         {fotoUrls[path] ? (
-                          <img src={fotoUrls[path]} alt="Foto intervento" className="w-full h-full object-cover" />
+                          <img
+                            src={fotoUrls[path]}
+                            alt="Foto intervento"
+                            className="w-full h-full object-cover"
+                          />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-slate-300">
                             <Image size={24} />
                           </div>
                         )}
                         <button
-                          onClick={(e) => { e.stopPropagation(); eliminaFoto(path) }}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            eliminaFoto(path)
+                          }}
                           className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition"
                           title="Elimina"
                         >
@@ -309,7 +353,12 @@ export default function InterventiFornitore() {
                   <p className="text-xs text-slate-400 mb-3">Nessuna foto caricata</p>
                 )}
 
-                <label className={'flex items-center justify-center gap-2 w-full py-3 border-2 border-dashed border-slate-200 rounded-xl text-sm text-slate-600 hover:border-teal-400 hover:text-teal-700 cursor-pointer transition ' + (uploadingFoto ? 'opacity-50 pointer-events-none' : '')}>
+                <label
+                  className={
+                    'flex items-center justify-center gap-2 w-full py-3 border-2 border-dashed border-slate-200 rounded-xl text-sm text-slate-600 hover:border-teal-400 hover:text-teal-700 cursor-pointer transition ' +
+                    (uploadingFoto ? 'opacity-50 pointer-events-none' : '')
+                  }
+                >
                   <Camera size={18} />
                   {uploadingFoto ? 'Caricamento...' : 'Aggiungi foto'}
                   <input
@@ -328,7 +377,6 @@ export default function InterventiFornitore() {
                 </p>
               </div>
 
-              {/* NOTE */}
               <div>
                 <h4 className="text-sm font-medium text-slate-700 mb-2 flex items-center gap-1">
                   <MessageSquare size={14} /> Note e aggiornamenti
@@ -348,6 +396,7 @@ export default function InterventiFornitore() {
                     className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500"
                   />
                   <button
+                    type="button"
                     onClick={salvaNota}
                     disabled={savingNota || !nota.trim()}
                     className="px-4 py-2 bg-teal-600 text-white rounded-xl text-sm hover:bg-teal-700 disabled:opacity-50"
@@ -358,12 +407,13 @@ export default function InterventiFornitore() {
               </div>
 
               <div className="text-xs text-slate-400 pt-2 border-t border-slate-100">
-                Creato il {format(new Date(detail.created_at), "d MMMM yyyy 'alle' HH:mm", { locale: it })}
+                Creato il{' '}
+                {format(new Date(detail.created_at), "d MMMM yyyy 'alle' HH:mm", { locale: it })}
               </div>
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

@@ -39,11 +39,29 @@ export default function Home() {
     setLoadingNotizie(false)
   }
 
+  const indirizzoLine = [
+    condominio && condominio.indirizzo,
+    condominio && condominio.cap,
+    condominio && condominio.citta,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-800">{condominio && condominio.nome}</h1>
-        <p className="text-sm text-slate-500">{condominio && condominio.indirizzo}</p>
+        <h1 className="text-xl font-bold text-slate-800">
+          {condominio && condominio.nome}
+        </h1>
+        {indirizzoLine ? (
+          <p className="text-sm text-slate-500">{indirizzoLine}</p>
+        ) : null}
+        {condominio && condominio.codice_fiscale ? (
+          <p className="text-sm text-slate-600 mt-1">
+            <span className="font-medium">C.F. condominio:</span>{' '}
+            {condominio.codice_fiscale}
+          </p>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -77,7 +95,6 @@ export default function Home() {
         </Link>
       </div>
 
-      {/* AVVISI / NOTIZIE */}
       <div>
         <h2 className="text-sm font-semibold text-slate-500 uppercase mb-3 flex items-center gap-2">
           <Bell size={14} /> Avvisi
@@ -101,9 +118,9 @@ export default function Home() {
                 ) : null}
                 <p className="text-xs text-slate-400 mt-2">
                   {n.published_at
-                    ? format(new Date(n.published_at), "d MMM yyyy HH:mm", { locale: it })
+                    ? format(new Date(n.published_at), 'd MMM yyyy HH:mm', { locale: it })
                     : n.created_at
-                      ? format(new Date(n.created_at), "d MMM yyyy HH:mm", { locale: it })
+                      ? format(new Date(n.created_at), 'd MMM yyyy HH:mm', { locale: it })
                       : ''}
                 </p>
               </div>
