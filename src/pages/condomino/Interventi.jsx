@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { Wrench, X, Image } from 'lucide-react'
@@ -13,12 +13,16 @@ const STATI = {
   chiuso: { label: 'Chiuso', color: 'bg-slate-100 text-slate-500' },
 }
 
+const SEL = 'border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white'
+
 export default function InterventiCondomino() {
   const { condominio } = useAuth()
   const [lista, setLista] = useState([])
   const [loading, setLoading] = useState(true)
   const [detail, setDetail] = useState(null)
   const [fotoUrls, setFotoUrls] = useState({})
+  const [filtroStato, setFiltroStato] = useState('tutti')
+  const [ordineData, setOrdineData] = useState('desc')
 
   useEffect(() => {
     if (condominio) load()
@@ -52,6 +56,19 @@ export default function InterventiCondomino() {
     setFotoUrls(urls)
   }
 
+  const filtrati = useMemo(() => {
+    let rows = [...lista]
+    if (filtroStato !== 'tutti') {
+      rows = rows.filter((x) => x.stato === filtroStato)
+    }
+    rows.sort((a, b) => {
+      const ta = a.created_at ? new Date(a.created_at).getTime() : 0
+      const tb = b.created_at ? new Date(b.created_at).getTime() : 0
+      return ordineData === 'desc' ? tb - ta : ta - tb
+    })
+    return rows
+  }, [lista, filtroStato, ordineData])
+
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold text-slate-800">Interventi e lavori</h1>
@@ -60,16 +77,39 @@ export default function InterventiCondomino() {
         aggiornamenti del fornitore.
       </p>
 
+      <div className="flex flex-wrap gap-2">
+        <select
+          value={filtroStato}
+          onChange={(e) => setFiltroStato(e.target.value)}
+          className={SEL}
+        >
+          <option value="tutti">Stato: tutti</option>
+          <option value="da_aprire">Da aprire</option>
+          <option value="aperto">Aperto</option>
+          <option value="in_corso">In corso</option>
+          <option value="completato">Completato</option>
+          <option value="chiuso">Chiuso</option>
+        </select>
+        <select
+          value={ordineData}
+          onChange={(e) => setOrdineData(e.target.value)}
+          className={SEL}
+        >
+          <option value="desc">Data: più recenti</option>
+          <option value="asc">Data: più vecchi</option>
+        </select>
+      </div>
+
       {loading ? (
         <div className="text-center py-8 text-slate-400">Caricamento...</div>
-      ) : lista.length === 0 ? (
+      ) : filtrati.length === 0 ? (
         <div className="bg-white rounded-xl p-8 text-center text-slate-400 text-sm">
           <Wrench className="mx-auto mb-2 opacity-40" size={32} />
-          <p>Nessun intervento al momento</p>
+          <p>Nessun intervento{filtroStato !== 'tutti' ? ' con questo filtro' : ' al momento'}</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {lista.map((i) => {
+          {filtrati.map((i) => {
             const st = STATI[i.stato] || STATI.da_aprire
             const nFoto = (i.foto_paths && i.foto_paths.length) || 0
             return (
@@ -115,7 +155,11 @@ export default function InterventiCondomino() {
           <div className="bg-white rounded-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto shadow-xl">
             <div className="flex justify-between mb-4">
               <h2 className="font-semibold text-lg">Dettaglio intervento</h2>
-              <button type="button" onClick={() => setDetail(null)} className="p-1 hover:bg-slate-100 rounded">
+              <button
+                type="button"
+                onClick={() => setDetail(null)}
+                className="p-1 hover:bg-slate-100 rounded"
+              >
                 <X size={20} />
               </button>
             </div>
@@ -180,8 +224,7 @@ export default function InterventiCondomino() {
 
             <p className="text-xs text-slate-400 mt-4 pt-3 border-t border-slate-100">
               {detail.created_at
-                ? 'Aperto il ' +
-                  format(new Date(detail.created_at), "d MMMM yyyy", { locale: it })
+                ? 'Aperto il ' + format(new Date(detail.created_at), 'd MMMM yyyy', { locale: it })
                 : ''}
             </p>
 

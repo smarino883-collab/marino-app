@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Wrench, Plus, X, Trash2, Download, Image, CheckCircle } from 'lucide-react'
 import { format } from 'date-fns'
@@ -12,6 +12,7 @@ const STATI = {
   chiuso: { label: 'Chiuso', color: 'bg-slate-100 text-slate-500' },
 }
 const INP = 'w-full border border-slate-200 rounded-xl px-3 py-2.5'
+const SEL = 'border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white'
 
 export default function AdminInterventi() {
   const [interventi, setInterventi] = useState([])
@@ -22,6 +23,8 @@ export default function AdminInterventi() {
   const [saving, setSaving] = useState(false)
   const [detail, setDetail] = useState(null)
   const [fotoUrls, setFotoUrls] = useState({})
+  const [filtroStato, setFiltroStato] = useState('tutti')
+  const [ordineData, setOrdineData] = useState('desc')
   const [form, setForm] = useState({
     titolo: '',
     descrizione: '',
@@ -57,6 +60,19 @@ export default function AdminInterventi() {
     setCondomini(c.data || [])
     setLoading(false)
   }
+
+  const lista = useMemo(() => {
+    let rows = [...interventi]
+    if (filtroStato !== 'tutti') {
+      rows = rows.filter((x) => x.stato === filtroStato)
+    }
+    rows.sort((a, b) => {
+      const ta = a.created_at ? new Date(a.created_at).getTime() : 0
+      const tb = b.created_at ? new Date(b.created_at).getTime() : 0
+      return ordineData === 'desc' ? tb - ta : ta - tb
+    })
+    return rows
+  }, [interventi, filtroStato, ordineData])
 
   async function loadFotoUrls(paths) {
     const urls = {}
@@ -186,6 +202,29 @@ export default function AdminInterventi() {
         </button>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        <select
+          value={filtroStato}
+          onChange={(e) => setFiltroStato(e.target.value)}
+          className={SEL}
+        >
+          <option value="tutti">Stato: tutti</option>
+          <option value="da_aprire">Da aprire</option>
+          <option value="aperto">Aperto</option>
+          <option value="in_corso">In corso</option>
+          <option value="completato">Completato</option>
+          <option value="chiuso">Chiuso</option>
+        </select>
+        <select
+          value={ordineData}
+          onChange={(e) => setOrdineData(e.target.value)}
+          className={SEL}
+        >
+          <option value="desc">Data: più recenti</option>
+          <option value="asc">Data: più vecchi</option>
+        </select>
+      </div>
+
       {showForm ? (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
@@ -263,14 +302,14 @@ export default function AdminInterventi() {
 
       {loading ? (
         <div className="text-center py-8 text-slate-400">Caricamento...</div>
-      ) : interventi.length === 0 ? (
+      ) : lista.length === 0 ? (
         <div className="bg-white rounded-xl p-8 text-center text-slate-400">
           <Wrench className="mx-auto mb-2 opacity-40" size={32} />
-          <p>Nessun intervento</p>
+          <p>Nessun intervento{filtroStato !== 'tutti' ? ' con questo filtro' : ''}</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {interventi.map((i) => (
+          {lista.map((i) => (
             <div key={i.id} className="bg-white rounded-xl border p-4">
               <div className="flex justify-between gap-2">
                 <div>

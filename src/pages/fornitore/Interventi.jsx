@@ -17,6 +17,7 @@ export default function InterventiFornitore() {
   const { profile } = useAuth()
   const [interventi, setInterventi] = useState([])
   const [filtro, setFiltro] = useState('tutti')
+  const [ordineData, setOrdineData] = useState('desc')
   const [loading, setLoading] = useState(true)
   const [updating, setUpdating] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -140,7 +141,12 @@ export default function InterventiFornitore() {
     setDetail((d) => ({ ...d, foto_paths: nuovePath }))
   }
 
-  const filtrati = filtro === 'tutti' ? interventi : interventi.filter((i) => i.stato === filtro)
+  let filtrati = filtro === 'tutti' ? [...interventi] : interventi.filter((i) => i.stato === filtro)
+  filtrati = filtrati.sort((a, b) => {
+    const ta = a.created_at ? new Date(a.created_at).getTime() : 0
+    const tb = b.created_at ? new Date(b.created_at).getTime() : 0
+    return ordineData === 'desc' ? tb - ta : ta - tb
+  })
 
   const conteggi = {
     da_aprire: interventi.filter((i) => i.stato === 'da_aprire').length,
@@ -176,6 +182,17 @@ export default function InterventiFornitore() {
             <div className="text-xs text-slate-500">{s.label}</div>
           </button>
         ))}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <select
+          value={ordineData}
+          onChange={(e) => setOrdineData(e.target.value)}
+          className="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white"
+        >
+          <option value="desc">Data: più recenti</option>
+          <option value="asc">Data: più vecchi</option>
+        </select>
       </div>
 
       {loading ? (
@@ -386,7 +403,8 @@ export default function InterventiFornitore() {
                   />
                 </label>
                 <p className="text-xs text-slate-400 mt-1.5 text-center">
-                  Puoi scattare con la fotocamera o scegliere dalla galleria. Puoi eliminare le foto caricate.
+                  Puoi scattare con la fotocamera o scegliere dalla galleria. Puoi eliminare le foto
+                  caricate.
                 </p>
               </div>
 
