@@ -229,7 +229,7 @@ export default function AdminInterventi() {
     <div className="space-y-4">
       <PageHeader
         icon={Wrench}
-        title="Interventi e Guasti"
+        title="Interventi ADMIN TEST"
         subtitle="Assegna fornitori, note admin, chiudi lavori e consulta le foto"
         color="amber"
         action={
@@ -606,4 +606,4 @@ export default function AdminInterventi() {
       ) : null}
     </div>
   )
-} 
+}
