@@ -1,9 +1,20 @@
 import { useEffect, useState, useRef } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
-import { Wrench, Clock, CheckCircle, Play, X, MessageSquare, Camera, Image, Trash2 } from 'lucide-react'
+import {
+  Wrench,
+  Clock,
+  CheckCircle,
+  Play,
+  X,
+  MessageSquare,
+  Camera,
+  Image,
+  Trash2,
+} from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
+import PageHeader from '../../components/PageHeader'
 
 const STATI = {
   da_aprire: { label: 'Da aprire', color: 'bg-slate-100 text-slate-700', icon: Clock },
@@ -43,11 +54,13 @@ export default function InterventiFornitore() {
     setLoading(true)
     const { data } = await supabase
       .from('interventi')
-      .select(`
+      .select(
+        `
         *,
         condominio:condomini(nome, indirizzo, citta, cap, codice_fiscale),
         segnalazione:segnalazioni(titolo, descrizione, urgenza)
-      `)
+      `
+      )
       .eq('fornitore_id', profile.id)
       .order('created_at', { ascending: false })
     setInterventi(data || [])
@@ -80,7 +93,11 @@ export default function InterventiFornitore() {
     if (!detail || !nota.trim()) return
     setSavingNota(true)
     const nuovaNota = detail.note_fornitore
-      ? detail.note_fornitore + '\n\n[' + format(new Date(), 'd/MM/yyyy HH:mm') + '] ' + nota.trim()
+      ? detail.note_fornitore +
+        '\n\n[' +
+        format(new Date(), 'd/MM/yyyy HH:mm') +
+        '] ' +
+        nota.trim()
       : '[' + format(new Date(), 'd/MM/yyyy HH:mm') + '] ' + nota.trim()
 
     await supabase
@@ -157,10 +174,12 @@ export default function InterventiFornitore() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-slate-800">I miei interventi</h1>
-        <p className="text-sm text-slate-500">Gestisci i lavori assegnati</p>
-      </div>
+      <PageHeader
+        icon={Wrench}
+        title="I miei interventi"
+        subtitle="Gestisci i lavori assegnati, foto e note"
+        color="amber"
+      />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
@@ -174,8 +193,10 @@ export default function InterventiFornitore() {
             type="button"
             onClick={() => setFiltro(filtro === s.key ? 'tutti' : s.key)}
             className={
-              'p-3 rounded-xl text-left transition ' +
-              (filtro === s.key ? 'ring-2 ring-teal-500 bg-teal-50' : 'bg-white border border-slate-100')
+              'p-3 rounded-2xl text-left transition shadow-sm ' +
+              (filtro === s.key
+                ? 'ring-2 ring-teal-500 bg-teal-50'
+                : 'bg-white border border-slate-100')
             }
           >
             <div className="text-2xl font-bold text-slate-800">{conteggi[s.key]}</div>
@@ -198,8 +219,10 @@ export default function InterventiFornitore() {
       {loading ? (
         <div className="text-center py-8 text-slate-400">Caricamento...</div>
       ) : filtrati.length === 0 ? (
-        <div className="bg-white rounded-xl p-8 text-center text-slate-400">
-          <Wrench className="mx-auto mb-2 opacity-40" size={32} />
+        <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-100">
+          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3">
+            <Wrench size={24} />
+          </div>
           <p>Nessun intervento {filtro !== 'tutti' ? 'in questo stato' : ''}</p>
         </div>
       ) : (
@@ -211,23 +234,32 @@ export default function InterventiFornitore() {
             return (
               <div
                 key={i.id}
-                className="bg-white rounded-xl p-4 shadow-sm border border-slate-100 cursor-pointer hover:border-teal-200 transition"
+                className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 cursor-pointer hover:border-teal-200 transition"
                 onClick={() => setDetail(i)}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-medium text-slate-800">
-                      {i.titolo || (i.segnalazione && i.segnalazione.titolo) || 'Intervento'}
-                    </h3>
-                    <p className="text-sm text-slate-500 mt-0.5">
-                      {i.condominio && i.condominio.nome}
-                      {i.condominio && i.condominio.indirizzo ? ' – ' + i.condominio.indirizzo : ''}
-                    </p>
-                    {i.condominio && i.condominio.codice_fiscale ? (
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        C.F. condominio: {i.condominio.codice_fiscale}
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                      <Wrench size={18} />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-medium text-slate-800">
+                        {i.titolo ||
+                          (i.segnalazione && i.segnalazione.titolo) ||
+                          'Intervento'}
+                      </h3>
+                      <p className="text-sm text-slate-500 mt-0.5">
+                        {i.condominio && i.condominio.nome}
+                        {i.condominio && i.condominio.indirizzo
+                          ? ' – ' + i.condominio.indirizzo
+                          : ''}
                       </p>
-                    ) : null}
+                      {i.condominio && i.condominio.codice_fiscale ? (
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          C.F. condominio: {i.condominio.codice_fiscale}
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
                   <span
                     className={
@@ -403,8 +435,8 @@ export default function InterventiFornitore() {
                   />
                 </label>
                 <p className="text-xs text-slate-400 mt-1.5 text-center">
-                  Puoi scattare con la fotocamera o scegliere dalla galleria. Puoi eliminare le foto
-                  caricate.
+                  Puoi scattare con la fotocamera o scegliere dalla galleria. Puoi eliminare le
+                  foto caricate.
                 </p>
               </div>
 
@@ -439,7 +471,9 @@ export default function InterventiFornitore() {
 
               <div className="text-xs text-slate-400 pt-2 border-t border-slate-100">
                 Creato il{' '}
-                {format(new Date(detail.created_at), "d MMMM yyyy 'alle' HH:mm", { locale: it })}
+                {format(new Date(detail.created_at), "d MMMM yyyy 'alle' HH:mm", {
+                  locale: it,
+                })}
               </div>
             </div>
           </div>

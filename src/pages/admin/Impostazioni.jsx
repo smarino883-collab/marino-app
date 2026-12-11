@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Settings, Mail, Save, Bell, Smartphone } from 'lucide-react'
+import PageHeader from '../../components/PageHeader'
 
 export default function AdminImpostazioni() {
   const [email, setEmail] = useState('')
@@ -19,7 +20,7 @@ export default function AdminImpostazioni() {
       .select('value')
       .eq('key', 'admin_notify_email')
       .maybeSingle()
-    setEmail(data?.value || '')
+    setEmail((data && data.value) || '')
     setLoading(false)
   }
 
@@ -27,13 +28,11 @@ export default function AdminImpostazioni() {
     e.preventDefault()
     setSaving(true)
     setMsg('')
-    const { error } = await supabase
-      .from('app_settings')
-      .upsert({
-        key: 'admin_notify_email',
-        value: email.trim(),
-        updated_at: new Date().toISOString(),
-      })
+    const { error } = await supabase.from('app_settings').upsert({
+      key: 'admin_notify_email',
+      value: email.trim(),
+      updated_at: new Date().toISOString(),
+    })
     setSaving(false)
     if (error) {
       setMsg('Errore: ' + error.message)
@@ -44,18 +43,23 @@ export default function AdminImpostazioni() {
 
   return (
     <div className="space-y-6 max-w-lg">
-      <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-        <Settings size={22} /> Impostazioni
-      </h1>
+      <PageHeader
+        icon={Settings}
+        title="Impostazioni"
+        subtitle="Notifiche email e stato dei canali"
+        color="slate"
+      />
 
-      <div className="bg-white rounded-xl border border-slate-100 p-5 space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
         <div className="flex items-center gap-2 text-slate-800 font-medium">
-          <Mail size={18} className="text-teal-600" />
+          <span className="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center">
+            <Mail size={18} />
+          </span>
           Email notifiche amministratore
         </div>
         <p className="text-sm text-slate-500">
-          Riceverai una email quando arriva una nuova segnalazione dai condomini.
-          L’invio effettivo richiede la Edge Function e un provider email (es. Resend) attivi.
+          Riceverai una email quando arriva una nuova segnalazione dai condomini. L’invio
+          effettivo richiede la Edge Function e un provider email (es. Resend) attivi.
         </p>
 
         {loading ? (
@@ -77,40 +81,46 @@ export default function AdminImpostazioni() {
               <Save size={16} />
               {saving ? 'Salvataggio...' : 'Salva email'}
             </button>
-            {msg && (
-              <div className={`text-sm px-3 py-2 rounded-lg ${msg.startsWith('Errore') ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
+            {msg ? (
+              <div
+                className={
+                  'text-sm px-3 py-2 rounded-lg ' +
+                  (msg.startsWith('Errore')
+                    ? 'bg-red-50 text-red-700'
+                    : 'bg-green-50 text-green-700')
+                }
+              >
                 {msg}
               </div>
-            )}
+            ) : null}
           </form>
         )}
       </div>
 
-      <div className="bg-amber-50 border border-amber-100 rounded-xl p-5 space-y-3">
+      <div className="bg-amber-50 border border-amber-100 rounded-2xl p-5 space-y-3">
         <div className="flex items-center gap-2 font-medium text-amber-900">
-          <Smartphone size={18} />
+          <span className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+            <Smartphone size={18} />
+          </span>
           Notifiche sul cellulare
         </div>
         <p className="text-sm text-amber-900/80">
-          <strong>Al momento no:</strong> l’app non invia notifiche push sul telefono
-          (il banner che appare anche a schermo bloccato).
-        </p>
-        <p className="text-sm text-amber-900/80">
-          Cosa c’è oggi:
+          <strong>Push web:</strong> se hai configurato VAPID e la Edge Function, le
+          notifiche possono arrivare sul telefono quando l’app è installata / il browser le
+          consente.
         </p>
         <ul className="text-sm text-amber-900/80 list-disc pl-5 space-y-1">
           <li>Novità visibili <strong>dentro l’app</strong> quando l’utente la apre</li>
-          <li>Email in coda (admin e fornitori), se provider e function sono configurati</li>
+          <li>Email in coda (admin), se provider e function sono configurati</li>
+          <li>Push web, se VAPID + service worker + consenso utente sono ok</li>
         </ul>
-        <p className="text-sm text-amber-900/80">
-          Le push sul cellulare richiedono un servizio aggiuntivo (Firebase Cloud Messaging o OneSignal)
-          e il consenso dell’utente sul dispositivo. Si possono aggiungere in una fase successiva.
-        </p>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-100 p-5">
-        <div className="flex items-center gap-2 font-medium text-slate-800 mb-2">
-          <Bell size={18} className="text-teal-600" />
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+        <div className="flex items-center gap-2 font-medium text-slate-800 mb-3">
+          <span className="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center">
+            <Bell size={18} />
+          </span>
           Riepilogo canali
         </div>
         <table className="w-full text-sm">
@@ -125,12 +135,12 @@ export default function AdminImpostazioni() {
             </tr>
             <tr>
               <td className="py-2">Push cellulare</td>
-              <td className="py-2 text-right text-green-700 font-medium">Pronto*</td>
+              <td className="py-2 text-right text-green-700 font-medium">Configurabile*</td>
             </tr>
           </tbody>
         </table>
         <p className="text-xs text-slate-400 mt-3">
-          * L’email parte solo dopo aver collegato Resend (o simile) e la Edge Function.
+          * Email e push partono solo se provider / VAPID / Edge Function sono collegati.
         </p>
       </div>
     </div>

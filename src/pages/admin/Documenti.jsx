@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { FileText, Plus, X, Download, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
+import PageHeader from '../../components/PageHeader'
 
 const CATEGORIE = {
   regolamento: 'Regolamento',
@@ -118,16 +119,21 @@ export default function AdminDocumenti() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-800">Documenti</h1>
-        <button
-          type="button"
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-700"
-        >
-          <Plus size={16} /> Carica
-        </button>
-      </div>
+      <PageHeader
+        icon={FileText}
+        title="Documenti"
+        subtitle="Carica, filtra e gestisci i file del condominio"
+        color="blue"
+        action={
+          <button
+            type="button"
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-teal-700"
+          >
+            <Plus size={16} /> Carica
+          </button>
+        }
+      />
 
       <div className="flex gap-2 flex-wrap">
         <button
@@ -247,8 +253,10 @@ export default function AdminDocumenti() {
       {loading ? (
         <div className="text-center py-8 text-slate-400">Caricamento...</div>
       ) : filtrati.length === 0 ? (
-        <div className="bg-white rounded-xl p-8 text-center text-slate-400">
-          <FileText className="mx-auto mb-2 opacity-40" size={32} />
+        <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-100">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+            <FileText size={24} />
+          </div>
           <p>Nessun documento</p>
         </div>
       ) : (
@@ -256,9 +264,9 @@ export default function AdminDocumenti() {
           {filtrati.map((d) => (
             <div
               key={d.id}
-              className="bg-white rounded-xl p-4 border border-slate-100 flex items-center gap-3"
+              className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center gap-3"
             >
-              <div className="w-10 h-10 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 bg-blue-100 text-blue-700 rounded-xl flex items-center justify-center shrink-0">
                 <FileText size={20} />
               </div>
               <div className="flex-1 min-w-0">

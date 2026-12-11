@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { FileText, Download, Upload, X, FolderOpen } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
+import PageHeader from '../../components/PageHeader'
 
 const CATEGORIE = {
   regolamento: 'Regolamento',
@@ -94,16 +95,21 @@ export default function Documenti() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-800">Documenti</h1>
-        <button
-          type="button"
-          onClick={() => setShowUpload(true)}
-          className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-medium"
-        >
-          <Upload size={16} /> Carica
-        </button>
-      </div>
+      <PageHeader
+        icon={FileText}
+        title="Documenti"
+        subtitle="Scarica i file del condominio o invia un documento all’amministratore"
+        color="blue"
+        action={
+          <button
+            type="button"
+            onClick={() => setShowUpload(true)}
+            className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-teal-700"
+          >
+            <Upload size={16} /> Carica
+          </button>
+        }
+      />
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         <button
@@ -146,7 +152,7 @@ export default function Documenti() {
                 <input
                   value={form.titolo}
                   onChange={(e) => setForm({ ...form, titolo: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5"
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-teal-500"
                   placeholder="Nome del documento"
                 />
               </div>
@@ -155,7 +161,7 @@ export default function Documenti() {
                 <select
                   value={form.categoria}
                   onChange={(e) => setForm({ ...form, categoria: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5"
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-teal-500"
                 >
                   {Object.entries(CATEGORIE).map(([k, v]) => (
                     <option key={k} value={k}>
@@ -170,7 +176,10 @@ export default function Documenti() {
                   type="file"
                   required
                   onChange={(e) =>
-                    setForm({ ...form, file: e.target.files && e.target.files[0] ? e.target.files[0] : null })
+                    setForm({
+                      ...form,
+                      file: e.target.files && e.target.files[0] ? e.target.files[0] : null,
+                    })
                   }
                   className="w-full text-sm"
                 />
@@ -178,7 +187,7 @@ export default function Documenti() {
               <button
                 type="submit"
                 disabled={uploading}
-                className="w-full bg-teal-600 text-white py-3 rounded-xl font-medium disabled:opacity-60"
+                className="w-full bg-teal-600 text-white py-3 rounded-xl font-medium disabled:opacity-60 hover:bg-teal-700"
               >
                 {uploading ? 'Caricamento...' : 'Carica documento'}
               </button>
@@ -190,15 +199,20 @@ export default function Documenti() {
       {loading ? (
         <div className="text-center py-8 text-slate-400">Caricamento...</div>
       ) : filtrati.length === 0 ? (
-        <div className="bg-white rounded-xl p-8 text-center text-slate-400">
-          <FolderOpen className="mx-auto mb-2 opacity-40" size={32} />
+        <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-100">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+            <FolderOpen size={24} />
+          </div>
           <p>Nessun documento disponibile</p>
         </div>
       ) : (
         <div className="space-y-2">
           {filtrati.map((d) => (
-            <div key={d.id} className="bg-white rounded-xl p-4 border border-slate-100 flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center shrink-0">
+            <div
+              key={d.id}
+              className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center gap-3"
+            >
+              <div className="w-11 h-11 bg-blue-100 text-blue-700 rounded-xl flex items-center justify-center shrink-0">
                 <FileText size={20} />
               </div>
               <div className="flex-1 min-w-0">

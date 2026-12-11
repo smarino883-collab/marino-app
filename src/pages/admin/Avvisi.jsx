@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { Bell, Plus, X, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
+import PageHeader from '../../components/PageHeader'
 
 export default function AdminAvvisi() {
   const [lista, setLista] = useState([])
@@ -63,24 +64,23 @@ export default function AdminAvvisi() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-          <Bell size={22} /> Bacheca avvisi
-        </h1>
-        <button
-          type="button"
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-700"
-        >
-          <Plus size={16} /> Nuovo avviso
-        </button>
-      </div>
+      <PageHeader
+        icon={Bell}
+        title="Bacheca avvisi"
+        subtitle="Gli avvisi compaiono nella Home dei condomini del condominio scelto"
+        color="rose"
+        action={
+          <button
+            type="button"
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-teal-700"
+          >
+            <Plus size={16} /> Nuovo avviso
+          </button>
+        }
+      />
 
-      <p className="text-sm text-slate-500">
-        Gli avvisi compaiono nella Home dei condomini del condominio scelto.
-      </p>
-
-      {showForm && (
+      {showForm ? (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
@@ -145,13 +145,16 @@ export default function AdminAvvisi() {
             </form>
           </div>
         </div>
-      )}
+      ) : null}
 
       {loading ? (
         <div className="text-center py-8 text-slate-400">Caricamento...</div>
       ) : lista.length === 0 ? (
-        <div className="bg-white rounded-xl p-8 text-center text-slate-400 text-sm">
-          Nessun avviso. Pubblicane uno per i condomini.
+        <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-100">
+          <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
+            <Bell size={24} />
+          </div>
+          <p className="text-sm">Nessun avviso. Pubblicane uno per i condomini.</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -159,30 +162,44 @@ export default function AdminAvvisi() {
             <div
               key={n.id}
               className={
-                'bg-white rounded-xl p-4 border shadow-sm ' +
+                'bg-white rounded-2xl p-4 border shadow-sm ' +
                 (n.importante ? 'border-amber-200 bg-amber-50/40' : 'border-slate-100')
               }
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-medium text-slate-800">{n.titolo}</h3>
-                    {n.importante && (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                        Importante
-                      </span>
-                    )}
+                <div className="flex items-start gap-3 min-w-0">
+                  <div
+                    className={
+                      'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ' +
+                      (n.importante
+                        ? 'bg-amber-100 text-amber-700'
+                        : 'bg-rose-100 text-rose-600')
+                    }
+                  >
+                    <Bell size={18} />
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {n.condomini?.nome || 'Condominio'}
-                    {n.published_at
-                      ? ' · ' +
-                        format(new Date(n.published_at), "d MMM yyyy HH:mm", { locale: it })
-                      : ''}
-                  </p>
-                  {n.contenuto && (
-                    <p className="text-sm text-slate-600 mt-2 whitespace-pre-wrap">{n.contenuto}</p>
-                  )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-medium text-slate-800">{n.titolo}</h3>
+                      {n.importante ? (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                          Importante
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {(n.condomini && n.condomini.nome) || 'Condominio'}
+                      {n.published_at
+                        ? ' · ' +
+                          format(new Date(n.published_at), 'd MMM yyyy HH:mm', { locale: it })
+                        : ''}
+                    </p>
+                    {n.contenuto ? (
+                      <p className="text-sm text-slate-600 mt-2 whitespace-pre-wrap">
+                        {n.contenuto}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
                 <button
                   type="button"

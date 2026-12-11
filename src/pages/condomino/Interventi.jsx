@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { Wrench, X, Image } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
+import PageHeader from '../../components/PageHeader'
 
 const STATI = {
   da_aprire: { label: 'Da aprire', color: 'bg-slate-100 text-slate-700' },
@@ -71,11 +72,12 @@ export default function InterventiCondomino() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-slate-800">Interventi e lavori</h1>
-      <p className="text-sm text-slate-500">
-        Interventi gestiti dall&apos;amministratore per il tuo condominio. Puoi vedere anche gli
-        aggiornamenti del fornitore.
-      </p>
+      <PageHeader
+        icon={Wrench}
+        title="Interventi e lavori"
+        subtitle="Interventi gestiti dall’amministratore: stato, note e foto del fornitore"
+        color="amber"
+      />
 
       <div className="flex flex-wrap gap-2">
         <select
@@ -103,9 +105,13 @@ export default function InterventiCondomino() {
       {loading ? (
         <div className="text-center py-8 text-slate-400">Caricamento...</div>
       ) : filtrati.length === 0 ? (
-        <div className="bg-white rounded-xl p-8 text-center text-slate-400 text-sm">
-          <Wrench className="mx-auto mb-2 opacity-40" size={32} />
-          <p>Nessun intervento{filtroStato !== 'tutti' ? ' con questo filtro' : ' al momento'}</p>
+        <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-100">
+          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3">
+            <Wrench size={24} />
+          </div>
+          <p className="text-sm">
+            Nessun intervento{filtroStato !== 'tutti' ? ' con questo filtro' : ' al momento'}
+          </p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -117,16 +123,21 @@ export default function InterventiCondomino() {
                 key={i.id}
                 type="button"
                 onClick={() => setDetail(i)}
-                className="w-full text-left bg-white rounded-xl border p-4 hover:border-teal-200 transition"
+                className="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 hover:border-teal-200 transition"
               >
                 <div className="flex justify-between gap-2">
-                  <h3 className="font-medium text-slate-800">{i.titolo}</h3>
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                      <Wrench size={18} />
+                    </div>
+                    <h3 className="font-medium text-slate-800">{i.titolo}</h3>
+                  </div>
                   <span className={'text-xs px-2 py-0.5 rounded-full shrink-0 ' + st.color}>
                     {st.label}
                   </span>
                 </div>
                 {i.descrizione ? (
-                  <p className="text-sm text-slate-600 mt-1 line-clamp-2">{i.descrizione}</p>
+                  <p className="text-sm text-slate-600 mt-2 line-clamp-2">{i.descrizione}</p>
                 ) : null}
                 <p className="text-xs text-slate-400 mt-2">
                   {i.fornitore
@@ -188,13 +199,17 @@ export default function InterventiCondomino() {
 
             {detail.note_fornitore ? (
               <div className="mt-3">
-                <h4 className="text-sm font-medium text-slate-700 mb-1">Aggiornamenti del fornitore</h4>
+                <h4 className="text-sm font-medium text-slate-700 mb-1">
+                  Aggiornamenti del fornitore
+                </h4>
                 <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-sm text-slate-700 whitespace-pre-wrap">
                   {detail.note_fornitore}
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-slate-400 mt-3">Nessuna nota del fornitore al momento</p>
+              <p className="text-xs text-slate-400 mt-3">
+                Nessuna nota del fornitore al momento
+              </p>
             )}
 
             {detail.foto_paths && detail.foto_paths.length > 0 ? (
@@ -202,7 +217,10 @@ export default function InterventiCondomino() {
                 <h4 className="text-sm font-medium text-slate-700 mb-2">Foto</h4>
                 <div className="grid grid-cols-3 gap-2">
                   {detail.foto_paths.map((path) => (
-                    <div key={path} className="aspect-square rounded-xl overflow-hidden bg-slate-100">
+                    <div
+                      key={path}
+                      className="aspect-square rounded-xl overflow-hidden bg-slate-100"
+                    >
                       {fotoUrls[path] ? (
                         <a href={fotoUrls[path]} target="_blank" rel="noreferrer">
                           <img
@@ -224,7 +242,8 @@ export default function InterventiCondomino() {
 
             <p className="text-xs text-slate-400 mt-4 pt-3 border-t border-slate-100">
               {detail.created_at
-                ? 'Aperto il ' + format(new Date(detail.created_at), 'd MMMM yyyy', { locale: it })
+                ? 'Aperto il ' +
+                  format(new Date(detail.created_at), 'd MMMM yyyy', { locale: it })
                 : ''}
             </p>
 

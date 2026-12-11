@@ -2,23 +2,24 @@ import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { User, Phone, Mail, Wrench, Save } from 'lucide-react'
+import PageHeader from '../../components/PageHeader'
 
 export default function FornitoreProfilo() {
   const { profile } = useAuth()
   const [form, setForm] = useState({
-    nome: profile?.nome || '',
-    ragione_sociale: profile?.ragione_sociale || '',
-    telefono: profile?.telefono || '',
-    email: profile?.email || '',
-    specializzazione: profile?.specializzazione || '',
-    note: profile?.note || '',
+    nome: (profile && profile.nome) || '',
+    ragione_sociale: (profile && profile.ragione_sociale) || '',
+    telefono: (profile && profile.telefono) || '',
+    email: (profile && profile.email) || '',
+    specializzazione: (profile && profile.specializzazione) || '',
+    note: (profile && profile.note) || '',
   })
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
 
   async function handleSave(e) {
     e.preventDefault()
-    if (!profile?.id) return
+    if (!profile || !profile.id) return
     setSaving(true)
     setMsg('')
     const { error } = await supabase
@@ -38,7 +39,6 @@ export default function FornitoreProfilo() {
       setMsg('Errore nel salvataggio')
     } else {
       setMsg('Profilo aggiornato')
-      // Aggiorna sessione locale
       const saved = localStorage.getItem('marino_session')
       if (saved) {
         const session = JSON.parse(saved)
@@ -50,11 +50,16 @@ export default function FornitoreProfilo() {
 
   return (
     <div className="space-y-6 max-w-lg">
-      <h1 className="text-xl font-bold text-slate-800">Il mio profilo</h1>
+      <PageHeader
+        icon={User}
+        title="Il mio profilo"
+        subtitle="Dati e contatti del fornitore"
+        color="teal"
+      />
 
-      <div className="bg-white rounded-xl p-5 border border-slate-100">
+      <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
         <div className="flex items-center gap-4 mb-6">
-          <div className="w-14 h-14 bg-teal-50 text-teal-600 rounded-2xl flex items-center justify-center">
+          <div className="w-14 h-14 bg-teal-100 text-teal-700 rounded-2xl flex items-center justify-center">
             <User size={28} />
           </div>
           <div>
@@ -124,11 +129,18 @@ export default function FornitoreProfilo() {
             />
           </div>
 
-          {msg && (
-            <div className={`text-sm px-3 py-2 rounded-lg ${msg.includes('Errore') ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
+          {msg ? (
+            <div
+              className={
+                'text-sm px-3 py-2 rounded-lg ' +
+                (msg.includes('Errore')
+                  ? 'bg-red-50 text-red-700'
+                  : 'bg-green-50 text-green-700')
+              }
+            >
               {msg}
             </div>
-          )}
+          ) : null}
 
           <button
             type="submit"

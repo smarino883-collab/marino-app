@@ -13,6 +13,7 @@ import {
   isToday,
 } from 'date-fns'
 import { it } from 'date-fns/locale'
+import PageHeader from '../../components/PageHeader'
 
 const TIPO_COLORI = {
   assemblea: 'bg-purple-500',
@@ -101,24 +102,39 @@ export default function Calendario() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold text-slate-800">Calendario</h1>
+      <PageHeader
+        icon={CalIcon}
+        title="Calendario"
+        subtitle="Assemblee, scadenze e appuntamenti del condominio"
+        color="teal"
+      />
 
-      <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
         <div className="flex items-center justify-between mb-4">
-          <button type="button" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2 hover:bg-slate-100 rounded-lg">
+          <button
+            type="button"
+            onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
+            className="p-2 hover:bg-slate-100 rounded-lg"
+          >
             <ChevronLeft size={20} />
           </button>
           <h2 className="font-semibold capitalize">
             {format(currentMonth, 'MMMM yyyy', { locale: it })}
           </h2>
-          <button type="button" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-2 hover:bg-slate-100 rounded-lg">
+          <button
+            type="button"
+            onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
+            className="p-2 hover:bg-slate-100 rounded-lg"
+          >
             <ChevronRight size={20} />
           </button>
         </div>
 
         <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-400 mb-2">
           {['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'].map((d) => (
-            <div key={d} className="py-1">{d}</div>
+            <div key={d} className="py-1">
+              {d}
+            </div>
           ))}
         </div>
 
@@ -135,7 +151,7 @@ export default function Calendario() {
                 type="button"
                 onClick={() => setSelectedDay(day)}
                 className={
-                  'relative aspect-square rounded-lg text-sm flex flex-col items-center justify-center transition ' +
+                  'relative aspect-square rounded-xl text-sm flex flex-col items-center justify-center transition ' +
                   (selected
                     ? 'bg-teal-600 text-white'
                     : isToday(day)
@@ -169,18 +185,27 @@ export default function Calendario() {
             {format(selectedDay, 'd MMMM yyyy', { locale: it })}
           </h2>
           {eventiDelGiorno.length === 0 ? (
-            <div className="bg-white rounded-xl p-4 text-center text-slate-400 text-sm">Nessun evento</div>
+            <div className="bg-white rounded-2xl p-4 text-center text-slate-400 text-sm border border-slate-100">
+              Nessun evento
+            </div>
           ) : (
             <div className="space-y-2">
               {eventiDelGiorno.map((e) => (
-                <div key={e.id} className="bg-white rounded-xl p-4 border border-slate-100 flex gap-3">
-                  <div className={'w-1 rounded-full ' + (TIPO_COLORI[e.tipo] || 'bg-teal-500')} />
+                <div
+                  key={e.id}
+                  className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex gap-3"
+                >
+                  <div
+                    className={'w-1 rounded-full ' + (TIPO_COLORI[e.tipo] || 'bg-teal-500')}
+                  />
                   <div>
                     <h3 className="font-medium">{e.titolo}</h3>
                     <p className="text-xs text-slate-500">
                       {TIPO_LABEL[e.tipo] || e.tipo} · {format(new Date(e.data_inizio), 'HH:mm')}
                     </p>
-                    {e.descrizione ? <p className="text-sm text-slate-600 mt-1">{e.descrizione}</p> : null}
+                    {e.descrizione ? (
+                      <p className="text-sm text-slate-600 mt-1">{e.descrizione}</p>
+                    ) : null}
                   </div>
                 </div>
               ))}
@@ -196,19 +221,26 @@ export default function Calendario() {
         {loading ? (
           <div className="text-center py-4 text-slate-400">Caricamento...</div>
         ) : prossimi.length === 0 ? (
-          <div className="bg-white rounded-xl p-6 text-center text-slate-400 text-sm">Nessun evento in programma</div>
+          <div className="bg-white rounded-2xl p-6 text-center text-slate-400 text-sm border border-slate-100">
+            Nessun evento in programma
+          </div>
         ) : (
           <div className="space-y-2">
             {prossimi.map((e) => (
-              <div key={e.id} className="bg-white rounded-xl p-4 border border-slate-100 flex gap-4">
-                <div className="text-center shrink-0 w-12">
+              <div
+                key={e.id}
+                className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex gap-4"
+              >
+                <div className="text-center shrink-0 w-12 rounded-xl bg-teal-50 py-1">
                   <div className="text-xs text-teal-600 font-medium uppercase">
                     {format(new Date(e.data_inizio), 'MMM', { locale: it })}
                   </div>
-                  <div className="text-xl font-bold">{format(new Date(e.data_inizio), 'd')}</div>
+                  <div className="text-xl font-bold text-slate-800">
+                    {format(new Date(e.data_inizio), 'd')}
+                  </div>
                 </div>
                 <div>
-                  <h3 className="font-medium">{e.titolo}</h3>
+                  <h3 className="font-medium text-slate-800">{e.titolo}</h3>
                   <p className="text-xs text-slate-500">{TIPO_LABEL[e.tipo] || e.tipo}</p>
                 </div>
               </div>

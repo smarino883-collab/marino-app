@@ -4,6 +4,7 @@ import { ClipboardList, Plus, X, Download, Users, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
 import { notifyCondominiConvocazione } from '../../lib/notifications'
+import PageHeader from '../../components/PageHeader'
 
 export default function AdminConvocazioni() {
   const [lista, setLista] = useState([])
@@ -98,7 +99,7 @@ export default function AdminConvocazioni() {
       let dataLabel = ''
       if (form.data_assemblea) {
         try {
-          dataLabel = format(new Date(form.data_assemblea), "d MMM yyyy HH:mm", { locale: it })
+          dataLabel = format(new Date(form.data_assemblea), 'd MMM yyyy HH:mm', { locale: it })
         } catch (_) {
           dataLabel = form.data_assemblea
         }
@@ -176,16 +177,21 @@ export default function AdminConvocazioni() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-800">Convocazioni</h1>
-        <button
-          type="button"
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-700"
-        >
-          <Plus size={16} /> Nuova
-        </button>
-      </div>
+      <PageHeader
+        icon={ClipboardList}
+        title="Convocazioni"
+        subtitle="Pubblica assemblee, PDF e raccogli le firme"
+        color="violet"
+        action={
+          <button
+            type="button"
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-teal-700"
+          >
+            <Plus size={16} /> Nuova
+          </button>
+        }
+      />
 
       {showForm ? (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-4">
@@ -291,7 +297,10 @@ export default function AdminConvocazioni() {
             ) : (
               <div className="space-y-2">
                 {firmeDetail.map((f) => (
-                  <div key={f.id} className="flex items-center justify-between py-2 border-b border-slate-100">
+                  <div
+                    key={f.id}
+                    className="flex items-center justify-between py-2 border-b border-slate-100"
+                  >
                     <span className="font-medium text-sm">{f.nome_firmatario}</span>
                     <span className="text-xs text-slate-400">
                       {f.firmato_at
@@ -309,16 +318,24 @@ export default function AdminConvocazioni() {
       {loading ? (
         <div className="text-center py-8 text-slate-400">Caricamento...</div>
       ) : lista.length === 0 ? (
-        <div className="bg-white rounded-xl p-8 text-center text-slate-400">
-          <ClipboardList className="mx-auto mb-2 opacity-40" size={32} />
+        <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-100">
+          <div className="w-12 h-12 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mx-auto mb-3">
+            <ClipboardList size={24} />
+          </div>
           <p>Nessuna convocazione</p>
         </div>
       ) : (
         <div className="space-y-3">
           {lista.map((c) => (
-            <div key={c.id} className="bg-white rounded-xl p-4 border border-slate-100 shadow-sm">
-              <div className="flex items-start justify-between gap-2">
-                <div>
+            <div
+              key={c.id}
+              className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0">
+                  <ClipboardList size={18} />
+                </div>
+                <div className="min-w-0">
                   <h3 className="font-medium text-slate-800">{c.titolo}</h3>
                   <p className="text-sm text-slate-500">
                     {c.condominio && c.condominio.nome}

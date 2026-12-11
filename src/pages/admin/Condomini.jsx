@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
+import PageHeader from '../../components/PageHeader'
 
 function generaCodice() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -175,16 +176,21 @@ export default function AdminCondomini() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-800">Condomini</h1>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-700"
-        >
-          <Plus size={16} /> Nuovo
-        </button>
-      </div>
+      <PageHeader
+        icon={Building2}
+        title="Condomini"
+        subtitle="Gestisci accessi, codici e anagrafiche"
+        color="sky"
+        action={
+          <button
+            type="button"
+            onClick={openCreate}
+            className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-teal-700"
+          >
+            <Plus size={16} /> Nuovo
+          </button>
+        }
+      />
 
       {showForm ? (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-4">
@@ -284,7 +290,10 @@ export default function AdminCondomini() {
           <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-semibold text-lg flex items-center gap-2">
-                <Users size={18} /> Condomini registrati
+                <span className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                  <Users size={18} />
+                </span>
+                Condomini registrati
               </h2>
               <button type="button" onClick={() => setContattiOpen(null)}>
                 <X size={20} />
@@ -301,7 +310,9 @@ export default function AdminCondomini() {
                     key={c.id}
                     className={
                       'rounded-xl border p-3 ' +
-                      (c.attivo === false ? 'bg-red-50 border-red-100' : 'bg-slate-50 border-slate-100')
+                      (c.attivo === false
+                        ? 'bg-red-50 border-red-100'
+                        : 'bg-slate-50 border-slate-100')
                     }
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -353,25 +364,35 @@ export default function AdminCondomini() {
       {loading ? (
         <div className="text-center py-8 text-slate-400">Caricamento...</div>
       ) : lista.length === 0 ? (
-        <div className="bg-white rounded-xl p-8 text-center text-slate-400">
-          <Building2 className="mx-auto mb-2 opacity-40" size={32} />
+        <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-100">
+          <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mx-auto mb-3">
+            <Building2 size={24} />
+          </div>
           <p>Nessun condominio. Creane uno per iniziare.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {lista.map((c) => (
-            <div key={c.id} className="bg-white rounded-xl p-4 border border-slate-100 shadow-sm">
+            <div
+              key={c.id}
+              className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm"
+            >
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-medium text-slate-800">{c.nome}</h3>
-                  <p className="text-sm text-slate-500">
-                    {c.indirizzo}
-                    {c.citta ? ', ' + c.citta : ''}
-                  </p>
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                    <Building2 size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-medium text-slate-800">{c.nome}</h3>
+                    <p className="text-sm text-slate-500">
+                      {c.indirizzo}
+                      {c.citta ? ', ' + c.citta : ''}
+                    </p>
+                  </div>
                 </div>
                 <span
                   className={
-                    'text-xs px-2 py-0.5 rounded-full ' +
+                    'text-xs px-2 py-0.5 rounded-full shrink-0 ' +
                     (c.attivo ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500')
                   }
                 >
@@ -379,7 +400,7 @@ export default function AdminCondomini() {
                 </span>
               </div>
 
-              <div className="mt-3 flex items-center gap-2 bg-slate-50 rounded-lg px-3 py-2">
+              <div className="mt-3 flex items-center gap-2 bg-slate-50 rounded-xl px-3 py-2">
                 <Key size={14} className="text-slate-400" />
                 <code className="font-mono text-sm tracking-widest flex-1">{c.codice_accesso}</code>
                 <button
