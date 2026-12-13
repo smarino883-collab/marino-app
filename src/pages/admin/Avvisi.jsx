@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Bell, Plus, X, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
@@ -36,29 +36,99 @@ export default function AdminAvvisi() {
     setLoading(false)
   }
 
+  // Raggruppa gli avvisi identici pubblicati insieme (quelli "per tutti")
+  const listaRaggruppata = useMemo(() => {
+    const gruppi = new Map()
+    for (const n of lista) {
+      const key = [
+        n.titolo || '',
+        n.contenuto || '',
+        n.importante ? '1' : '0',
+        n.published_at ? n.published_at.slice(0, 16) : '', // stesso minuto
+      ].join('|')
+
+      if (!gruppi.has(key)) {
+        gruppi.set(key, {
+          ...n,
+          ids: [n.id],
+          condominiNomi: n.condomini?.nome ? [n.condomini.nome] : [],
+          isTutti: false,
+        })
+      } else {
+        const g = gruppi.get(key)
+        g.ids.push(n.id)
+        if (n.condomini?.nome && !g.condominiNomi.includes(n.condomini.nome)) {
+          g.condominiNomi.push(n.condomini.nome)
+        }
+      }
+    }
+
+    const result = Array.from(gruppi.values()).map((g) => {
+      const tutti = condomini.length > 0 && g.condominiNomi.length >= condomini.length
+      return {
+        ...g,
+        isTutti: tutti,
+      }
+    })
+
+    return result
+  }, [lista, condomini])
+
   async function handleCreate(e) {
     e.preventDefault()
     setSaving(true)
-    const { error } = await supabase.from('notizie').insert({
+
+    const payloadBase = {
       titolo: form.titolo.trim(),
       contenuto: form.contenuto.trim() || null,
-      condominio_id: form.condominio_id,
       importante: form.importante,
       published_at: new Date().toISOString(),
-    })
+    }
+
+    let error = null
+
+    if (form.condominio_id === 'tutti') {
+      if (condomini.length === 0) {
+        alert('Nessun condominio attivo trovato')
+        setSaving(false)
+        return
+      }
+      const rows = condomini.map((c) => ({
+        ...payloadBase,
+        condominio_id: c.id,
+      }))
+      const res = await supabase.from('notizie').insert(rows)
+      error = res.error
+    } else {
+      const res = await supabase.from('notizie').insert({
+        ...payloadBase,
+        condominio_id: form.condominio_id,
+      })
+      error = res.error
+    }
+
     setSaving(false)
     if (error) {
       alert('Errore: ' + error.message)
       return
     }
+
     setShowForm(false)
     setForm({ titolo: '', contenuto: '', condominio_id: '', importante: false })
     load()
   }
 
-  async function handleDelete(id) {
-    if (!confirm('Eliminare questo avviso?')) return
-    await supabase.from('notizie').delete().eq('id', id)
+  async function handleDelete(item) {
+    const msg = item.isTutti
+      ? 'Eliminare questo avviso per tutti i condomini?'
+      : 'Eliminare questo avviso?'
+    if (!confirm(msg)) return
+
+    const { error } = await supabase.from('notizie').delete().in('id', item.ids)
+    if (error) {
+      alert('Errore eliminazione: ' + error.message)
+      return
+    }
     load()
   }
 
@@ -99,6 +169,7 @@ export default function AdminAvvisi() {
                   className="w-full border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-teal-500"
                 >
                   <option value="">Seleziona...</option>
+                  <option value="tutti">Seleziona tutti i condomini</option>
                   {condomini.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.nome}
@@ -149,7 +220,7 @@ export default function AdminAvvisi() {
 
       {loading ? (
         <div className="text-center py-8 text-slate-400">Caricamento...</div>
-      ) : lista.length === 0 ? (
+      ) : listaRaggruppata.length === 0 ? (
         <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-100">
           <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
             <Bell size={24} />
@@ -158,9 +229,9 @@ export default function AdminAvvisi() {
         </div>
       ) : (
         <div className="space-y-3">
-          {lista.map((n) => (
+          {listaRaggruppata.map((n) => (
             <div
-              key={n.id}
+              key={n.ids.join('-')}
               className={
                 'bg-white rounded-2xl p-4 border shadow-sm ' +
                 (n.importante ? 'border-amber-200 bg-amber-50/40' : 'border-slate-100')
@@ -188,7 +259,11 @@ export default function AdminAvvisi() {
                       ) : null}
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      {(n.condomini && n.condomini.nome) || 'Condominio'}
+                      {n.isTutti ? (
+                        <span className="text-teal-700 font-medium">per tutti i condomini</span>
+                      ) : (
+                        n.condominiNomi.join(', ') || 'Condominio'
+                      )}
                       {n.published_at
                         ? ' · ' +
                           format(new Date(n.published_at), 'd MMM yyyy HH:mm', { locale: it })
@@ -203,7 +278,7 @@ export default function AdminAvvisi() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleDelete(n.id)}
+                  onClick={() => handleDelete(n)}
                   className="p-2 text-slate-400 hover:text-red-600 shrink-0"
                   title="Elimina"
                 >

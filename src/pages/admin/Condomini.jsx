@@ -12,6 +12,8 @@ import {
   RotateCcw,
   Trash2,
   Pencil,
+  FileText,
+  Download,
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
@@ -31,6 +33,9 @@ const emptyForm = {
   cap: '',
   codice_fiscale: '',
   codice_accesso: '',
+  iban_1: '',
+  iban_2: '',
+  privacy_file: null,
 }
 
 export default function AdminCondomini() {
@@ -42,6 +47,7 @@ export default function AdminCondomini() {
   const [contattiOpen, setContattiOpen] = useState(null)
   const [contatti, setContatti] = useState([])
   const [loadingContatti, setLoadingContatti] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [form, setForm] = useState({ ...emptyForm, codice_accesso: generaCodice() })
 
   useEffect(() => {
@@ -99,12 +105,39 @@ export default function AdminCondomini() {
       cap: c.cap || '',
       codice_fiscale: c.codice_fiscale || '',
       codice_accesso: c.codice_accesso || generaCodice(),
+      iban_1: c.iban_1 || '',
+      iban_2: c.iban_2 || '',
+      privacy_file: null,
     })
     setShowForm(true)
   }
 
   async function handleSave(e) {
     e.preventDefault()
+    setUploading(true)
+
+    let privacy_file_path = editId
+      ? lista.find((x) => x.id === editId)?.privacy_file_path || null
+      : null
+    let privacy_file_nome = editId
+      ? lista.find((x) => x.id === editId)?.privacy_file_nome || null
+      : null
+
+    if (form.privacy_file) {
+      const ext = form.privacy_file.name.split('.').pop() || 'pdf'
+      const path = `privacy/${editId || 'new'}_${Date.now()}.${ext}`
+      const { error: upErr } = await supabase.storage
+        .from('documenti')
+        .upload(path, form.privacy_file, { upsert: true })
+      if (upErr) {
+        alert('Errore upload privacy: ' + upErr.message)
+        setUploading(false)
+        return
+      }
+      privacy_file_path = path
+      privacy_file_nome = form.privacy_file.name
+    }
+
     const payload = {
       nome: form.nome,
       indirizzo: form.indirizzo || null,
@@ -112,22 +145,29 @@ export default function AdminCondomini() {
       cap: form.cap || null,
       codice_fiscale: form.codice_fiscale || null,
       codice_accesso: form.codice_accesso,
+      iban_1: form.iban_1 || null,
+      iban_2: form.iban_2 || null,
+      privacy_file_path,
+      privacy_file_nome,
     }
 
     if (editId) {
       const { error } = await supabase.from('condomini').update(payload).eq('id', editId)
       if (error) {
         alert('Errore: ' + error.message)
+        setUploading(false)
         return
       }
     } else {
       const { error } = await supabase.from('condomini').insert(payload)
       if (error) {
         alert('Errore: ' + error.message)
+        setUploading(false)
         return
       }
     }
 
+    setUploading(false)
     setShowForm(false)
     setEditId(null)
     setForm({ ...emptyForm, codice_accesso: generaCodice() })
@@ -172,6 +212,21 @@ export default function AdminCondomini() {
     navigator.clipboard.writeText(codice)
     setCopied(id)
     setTimeout(() => setCopied(null), 2000)
+  }
+
+  async function downloadPrivacy(c) {
+    if (!c.privacy_file_path) return
+    const { data, error } = await supabase.storage.from('documenti').download(c.privacy_file_path)
+    if (error) {
+      alert(error.message)
+      return
+    }
+    const url = URL.createObjectURL(data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = c.privacy_file_nome || 'privacy.pdf'
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   return (
@@ -249,6 +304,44 @@ export default function AdminCondomini() {
                 />
               </div>
               <div>
+                <label className="block text-sm font-medium mb-1">IBAN 1</label>
+                <input
+                  value={form.iban_1}
+                  onChange={(e) => setForm({ ...form, iban_1: e.target.value })}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-teal-500 font-mono"
+                  placeholder="IT00X0000000000000000000000"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">IBAN 2</label>
+                <input
+                  value={form.iban_2}
+                  onChange={(e) => setForm({ ...form, iban_2: e.target.value })}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-teal-500 font-mono"
+                  placeholder="IT00X0000000000000000000000"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Informativa privacy (PDF)</label>
+                <input
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      privacy_file: e.target.files && e.target.files[0] ? e.target.files[0] : null,
+                    })
+                  }
+                />
+                {form.privacy_file ? (
+                  <p className="text-xs text-slate-500 mt-1">{form.privacy_file.name}</p>
+                ) : editId && lista.find((x) => x.id === editId)?.privacy_file_nome ? (
+                  <p className="text-xs text-slate-500 mt-1">
+                    File attuale: {lista.find((x) => x.id === editId).privacy_file_nome}
+                  </p>
+                ) : null}
+              </div>
+              <div>
                 <label className="block text-sm font-medium mb-1">Codice di accesso *</label>
                 <div className="flex gap-2">
                   <input
@@ -276,9 +369,10 @@ export default function AdminCondomini() {
               </div>
               <button
                 type="submit"
-                className="w-full bg-teal-600 text-white py-3 rounded-xl font-medium hover:bg-teal-700"
+                disabled={uploading}
+                className="w-full bg-teal-600 text-white py-3 rounded-xl font-medium hover:bg-teal-700 disabled:opacity-60"
               >
-                {editId ? 'Salva modifiche' : 'Crea condominio'}
+                {uploading ? 'Salvataggio...' : editId ? 'Salva modifiche' : 'Crea condominio'}
               </button>
             </form>
           </div>
@@ -388,6 +482,13 @@ export default function AdminCondomini() {
                       {c.indirizzo}
                       {c.citta ? ', ' + c.citta : ''}
                     </p>
+                    {(c.iban_1 || c.iban_2) && (
+                      <p className="text-xs text-slate-600 mt-1">
+                        {c.iban_1 && <span>IBAN 1: {c.iban_1}</span>}
+                        {c.iban_1 && c.iban_2 && ' · '}
+                        {c.iban_2 && <span>IBAN 2: {c.iban_2}</span>}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <span
@@ -415,6 +516,16 @@ export default function AdminCondomini() {
                   )}
                 </button>
               </div>
+
+              {c.privacy_file_path && (
+                <button
+                  type="button"
+                  onClick={() => downloadPrivacy(c)}
+                  className="mt-2 flex items-center gap-1 text-xs text-teal-700 hover:underline"
+                >
+                  <FileText size={12} /> Scarica informativa privacy
+                </button>
+              )}
 
               <div className="flex flex-wrap gap-2 mt-3">
                 <button
