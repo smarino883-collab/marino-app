@@ -1,0 +1,9 @@
+{
+  "appId": "it.marinoamministrazioni.app",
+  "appName": "Marino Amministrazioni",
+  "webDir": "dist",
+  "server": {
+    "url": "https://marino-app.vercel.app",
+    "cleartext": true
+  }
+}

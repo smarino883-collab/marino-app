@@ -4,6 +4,7 @@ import { FileText, Plus, X, Download, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
 import PageHeader from '../../components/PageHeader'
+import { queuePush } from '../../lib/push'
 
 const CATEGORIE = {
   regolamento: 'Regolamento',
@@ -62,9 +63,11 @@ export default function AdminDocumenti() {
       return
     }
 
+    const titoloFinale = form.titolo || form.file.name
+
     const { error } = await supabase.from('documenti').insert({
       condominio_id: form.condominio_id,
-      titolo: form.titolo || form.file.name,
+      titolo: titoloFinale,
       categoria: form.categoria,
       file_path: path,
       file_nome: form.file.name,
@@ -77,6 +80,19 @@ export default function AdminDocumenti() {
     if (error) {
       alert('Errore: ' + error.message)
       return
+    }
+
+    // Notifica push solo se il documento è pubblico
+    if (form.is_pubblico) {
+      try {
+        await queuePush({
+          title: 'Nuovo documento',
+          body: titoloFinale,
+          url: '/app/documenti',
+          condominio_id: form.condominio_id,
+          ruolo: 'condomino',
+        })
+      } catch (_) {}
     }
 
     setShowForm(false)

@@ -4,6 +4,7 @@ import { ClipboardList, Plus, X, Download, Users, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
 import { notifyCondominiConvocazione } from '../../lib/notifications'
+import { queuePush } from '../../lib/push'
 import PageHeader from '../../components/PageHeader'
 
 export default function AdminConvocazioni() {
@@ -120,6 +121,15 @@ export default function AdminConvocazioni() {
           (form.luogo ? 'Luogo: ' + form.luogo + '. ' : '') +
           (form.note || 'Controlla la sezione Convocazioni.'),
         published_at: new Date().toISOString(),
+      })
+
+      // Notifica push
+      await queuePush({
+        title: 'Nuova convocazione',
+        body: form.titolo,
+        url: '/app/convocazioni',
+        condominio_id: form.condominio_id,
+        ruolo: 'condomino',
       })
     } catch (_) {}
 

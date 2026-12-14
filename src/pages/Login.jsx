@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Building2, Wrench, Shield } from 'lucide-react'
@@ -10,10 +10,23 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [privacyOk, setPrivacyOk] = useState(false)
+  const [remember, setRemember] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const { loginWithCode, loginFornitore, loginAdmin } = useAuth()
   const navigate = useNavigate()
+
+  // Carica codice/email salvati
+  useEffect(() => {
+    const savedCodice = localStorage.getItem('marino_saved_codice')
+    const savedEmail = localStorage.getItem('marino_saved_email')
+    const savedRemember = localStorage.getItem('marino_remember') === '1'
+    if (savedRemember) {
+      setRemember(true)
+      if (savedCodice) setCodice(savedCodice)
+      if (savedEmail) setEmail(savedEmail)
+    }
+  }, [])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -28,15 +41,36 @@ export default function Login() {
       if (tab === 'condomino') {
         result = await loginWithCode(codice)
         if (result.error) throw new Error(result.error)
+        if (remember) {
+          localStorage.setItem('marino_saved_codice', codice)
+          localStorage.setItem('marino_remember', '1')
+        } else {
+          localStorage.removeItem('marino_saved_codice')
+          localStorage.removeItem('marino_remember')
+        }
         if (result.data && result.data.needsContact) navigate('/app/completa-profilo')
         else navigate('/app')
       } else if (tab === 'fornitore') {
         result = await loginFornitore(codice)
         if (result.error) throw new Error(result.error)
+        if (remember) {
+          localStorage.setItem('marino_saved_codice', codice)
+          localStorage.setItem('marino_remember', '1')
+        } else {
+          localStorage.removeItem('marino_saved_codice')
+          localStorage.removeItem('marino_remember')
+        }
         navigate('/fornitore')
       } else {
         result = await loginAdmin(email, password)
         if (result.error) throw new Error(result.error)
+        if (remember) {
+          localStorage.setItem('marino_saved_email', email)
+          localStorage.setItem('marino_remember', '1')
+        } else {
+          localStorage.removeItem('marino_saved_email')
+          localStorage.removeItem('marino_remember')
+        }
         navigate('/admin')
       }
     } catch (err) {
@@ -76,7 +110,6 @@ export default function Login() {
                 onClick={() => {
                   setTab(t.id)
                   setError('')
-                  setCodice('')
                 }}
                 className={
                   'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition ' +
@@ -134,6 +167,16 @@ export default function Login() {
                 </p>
               </div>
             )}
+
+            <label className="flex items-center gap-3 text-sm text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+              />
+              <span>Ricorda codice di accesso</span>
+            </label>
 
             <label className="flex items-start gap-3 text-sm text-slate-600 cursor-pointer">
               <input

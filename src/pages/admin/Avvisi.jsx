@@ -4,6 +4,7 @@ import { Bell, Plus, X, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
 import PageHeader from '../../components/PageHeader'
+import { queuePush } from '../../lib/push'
 
 export default function AdminAvvisi() {
   const [lista, setLista] = useState([])
@@ -36,7 +37,6 @@ export default function AdminAvvisi() {
     setLoading(false)
   }
 
-  // Raggruppa gli avvisi identici pubblicati insieme (quelli "per tutti")
   const listaRaggruppata = useMemo(() => {
     const gruppi = new Map()
     for (const n of lista) {
@@ -44,7 +44,7 @@ export default function AdminAvvisi() {
         n.titolo || '',
         n.contenuto || '',
         n.importante ? '1' : '0',
-        n.published_at ? n.published_at.slice(0, 16) : '', // stesso minuto
+        n.published_at ? n.published_at.slice(0, 16) : '',
       ].join('|')
 
       if (!gruppi.has(key)) {
@@ -86,6 +86,7 @@ export default function AdminAvvisi() {
     }
 
     let error = null
+    let targetCondominioIds = []
 
     if (form.condominio_id === 'tutti') {
       if (condomini.length === 0) {
@@ -99,18 +100,35 @@ export default function AdminAvvisi() {
       }))
       const res = await supabase.from('notizie').insert(rows)
       error = res.error
+      targetCondominioIds = condomini.map((c) => c.id)
     } else {
       const res = await supabase.from('notizie').insert({
         ...payloadBase,
         condominio_id: form.condominio_id,
       })
       error = res.error
+      targetCondominioIds = [form.condominio_id]
     }
 
     setSaving(false)
     if (error) {
       alert('Errore: ' + error.message)
       return
+    }
+
+    // Invia notifica push
+    try {
+      for (const condoId of targetCondominioIds) {
+        await queuePush({
+          title: form.importante ? 'Avviso importante' : 'Nuovo avviso',
+          body: form.titolo.trim(),
+          url: '/app',
+          condominio_id: condoId,
+          ruolo: 'condomino',
+        })
+      }
+    } catch (e) {
+      console.warn('Notifica non inviata:', e)
     }
 
     setShowForm(false)
