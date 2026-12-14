@@ -14,6 +14,7 @@ import {
   Pencil,
   FileText,
   Download,
+  Phone,
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
@@ -36,6 +37,13 @@ const emptyForm = {
   iban_1: '',
   iban_2: '',
   privacy_file: null,
+  numeri_utili: [
+    { descrizione: '', numero: '' },
+    { descrizione: '', numero: '' },
+    { descrizione: '', numero: '' },
+    { descrizione: '', numero: '' },
+    { descrizione: '', numero: '' },
+  ],
 }
 
 export default function AdminCondomini() {
@@ -98,6 +106,15 @@ export default function AdminCondomini() {
 
   function openEdit(c) {
     setEditId(c.id)
+    const numeri = Array.isArray(c.numeri_utili) && c.numeri_utili.length > 0
+      ? c.numeri_utili
+      : [
+          { descrizione: '', numero: '' },
+          { descrizione: '', numero: '' },
+          { descrizione: '', numero: '' },
+          { descrizione: '', numero: '' },
+          { descrizione: '', numero: '' },
+        ]
     setForm({
       nome: c.nome || '',
       indirizzo: c.indirizzo || '',
@@ -108,8 +125,27 @@ export default function AdminCondomini() {
       iban_1: c.iban_1 || '',
       iban_2: c.iban_2 || '',
       privacy_file: null,
+      numeri_utili: numeri,
     })
     setShowForm(true)
+  }
+
+  function updateNumero(index, field, value) {
+    const nuovi = [...form.numeri_utili]
+    nuovi[index] = { ...nuovi[index], [field]: value }
+    setForm({ ...form, numeri_utili: nuovi })
+  }
+
+  function aggiungiNumero() {
+    setForm({
+      ...form,
+      numeri_utili: [...form.numeri_utili, { descrizione: '', numero: '' }],
+    })
+  }
+
+  function rimuoviNumero(index) {
+    const nuovi = form.numeri_utili.filter((_, i) => i !== index)
+    setForm({ ...form, numeri_utili: nuovi })
   }
 
   async function handleSave(e) {
@@ -138,6 +174,10 @@ export default function AdminCondomini() {
       privacy_file_nome = form.privacy_file.name
     }
 
+    const numeriPuliti = form.numeri_utili.filter(
+      (n) => n.descrizione.trim() || n.numero.trim()
+    )
+
     const payload = {
       nome: form.nome,
       indirizzo: form.indirizzo || null,
@@ -149,6 +189,7 @@ export default function AdminCondomini() {
       iban_2: form.iban_2 || null,
       privacy_file_path,
       privacy_file_nome,
+      numeri_utili: numeriPuliti,
     }
 
     if (editId) {
@@ -321,6 +362,45 @@ export default function AdminCondomini() {
                   placeholder="IT00X0000000000000000000000"
                 />
               </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Numeri utili</label>
+                <div className="space-y-2">
+                  {form.numeri_utili.map((n, i) => (
+                    <div key={i} className="flex gap-2 items-start">
+                      <input
+                        value={n.descrizione}
+                        onChange={(e) => updateNumero(i, 'descrizione', e.target.value)}
+                        placeholder="Descrizione (es. Portineria)"
+                        className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500"
+                      />
+                      <input
+                        value={n.numero}
+                        onChange={(e) => updateNumero(i, 'numero', e.target.value)}
+                        placeholder="Numero"
+                        className="w-32 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500"
+                      />
+                      {form.numeri_utili.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => rimuoviNumero(i)}
+                          className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                        >
+                          <X size={16} />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={aggiungiNumero}
+                  className="mt-2 text-xs text-teal-700 hover:underline"
+                >
+                  + Aggiungi numero
+                </button>
+              </div>
+
               <div>
                 <label className="block text-sm font-medium mb-1">Informativa privacy (PDF)</label>
                 <input
@@ -516,6 +596,20 @@ export default function AdminCondomini() {
                   )}
                 </button>
               </div>
+
+              {Array.isArray(c.numeri_utili) && c.numeri_utili.length > 0 && (
+                <div className="mt-3 text-xs text-slate-600">
+                  <div className="font-medium flex items-center gap-1 mb-1">
+                    <Phone size={12} /> Numeri utili
+                  </div>
+                  {c.numeri_utili.map((n, i) => (
+                    <div key={i}>
+                      {n.descrizione && <span>{n.descrizione}: </span>}
+                      {n.numero}
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {c.privacy_file_path && (
                 <button
