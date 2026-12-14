@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "797502962610",
+    "project_id": "marinoapp-97e33",
+    "storage_bucket": "marinoapp-97e33.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:797502962610:android:1c5c14ddfbf0c3ee9482ab",
+        "android_client_info": {
+          "package_name": "com.marinoamministrazioni.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_ZidKO7fJi2zJUeWaeYEmV8eZtnDonjM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
