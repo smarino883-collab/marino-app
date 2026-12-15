@@ -3,8 +3,6 @@ import { supabase } from '../../lib/supabase'
 import { ClipboardList, Plus, X, Download, Users, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
-import { notifyCondominiConvocazione } from '../../lib/notifications'
-import { queuePush } from '../../lib/push'
 import PageHeader from '../../components/PageHeader'
 
 export default function AdminConvocazioni() {
@@ -76,7 +74,7 @@ export default function AdminConvocazioni() {
       }
     }
 
-    const { data: created, error } = await supabase
+    const { error } = await supabase
       .from('convocazioni')
       .insert({
         titolo: form.titolo,
@@ -86,8 +84,6 @@ export default function AdminConvocazioni() {
         condominio_id: form.condominio_id,
         file_path,
       })
-      .select('id')
-      .single()
 
     setUploading(false)
     if (error) {
@@ -105,14 +101,6 @@ export default function AdminConvocazioni() {
           dataLabel = form.data_assemblea
         }
       }
-      await notifyCondominiConvocazione({
-        emails: [],
-        titolo: form.titolo,
-        dataAssemblea: dataLabel,
-        condominioNome: condo ? condo.nome : '',
-        condominio_id: form.condominio_id,
-        convocazione_id: created ? created.id : null,
-      })
       await supabase.from('notizie').insert({
         condominio_id: form.condominio_id,
         titolo: 'Nuova convocazione: ' + form.titolo,
@@ -121,15 +109,6 @@ export default function AdminConvocazioni() {
           (form.luogo ? 'Luogo: ' + form.luogo + '. ' : '') +
           (form.note || 'Controlla la sezione Convocazioni.'),
         published_at: new Date().toISOString(),
-      })
-
-      // Notifica push
-      await queuePush({
-        title: 'Nuova convocazione',
-        body: form.titolo,
-        url: '/app/convocazioni',
-        condominio_id: form.condominio_id,
-        ruolo: 'condomino',
       })
     } catch (_) {}
 

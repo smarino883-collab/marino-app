@@ -13,7 +13,6 @@ import {
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
 import PageHeader from '../../components/PageHeader'
-import { queuePush } from '../../lib/push'
 
 const STATI = {
   da_aprire: { label: 'Da aprire', color: 'bg-slate-100 text-slate-700' },
@@ -148,26 +147,6 @@ export default function AdminInterventi() {
           '.',
         published_at: new Date().toISOString(),
       })
-
-      // Notifica push ai condomini
-      await queuePush({
-        title: 'Nuovo intervento',
-        body: form.titolo,
-        url: '/app/interventi',
-        condominio_id: form.condominio_id,
-        ruolo: 'condomino',
-      })
-
-      // Notifica push al fornitore se assegnato
-      if (form.fornitore_id) {
-        await queuePush({
-          title: 'Nuovo intervento assegnato',
-          body: form.titolo,
-          url: '/fornitore/interventi',
-          fornitore_id: form.fornitore_id,
-          ruolo: 'fornitore',
-        })
-      }
     } catch (_) {}
 
     setSaving(false)

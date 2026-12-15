@@ -4,7 +4,6 @@ import { Bell, Plus, X, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
 import PageHeader from '../../components/PageHeader'
-import { queuePush } from '../../lib/push'
 
 export default function AdminAvvisi() {
   const [lista, setLista] = useState([])
@@ -86,7 +85,6 @@ export default function AdminAvvisi() {
     }
 
     let error = null
-    let targetCondominioIds = []
 
     if (form.condominio_id === 'tutti') {
       if (condomini.length === 0) {
@@ -100,35 +98,18 @@ export default function AdminAvvisi() {
       }))
       const res = await supabase.from('notizie').insert(rows)
       error = res.error
-      targetCondominioIds = condomini.map((c) => c.id)
     } else {
       const res = await supabase.from('notizie').insert({
         ...payloadBase,
         condominio_id: form.condominio_id,
       })
       error = res.error
-      targetCondominioIds = [form.condominio_id]
     }
 
     setSaving(false)
     if (error) {
       alert('Errore: ' + error.message)
       return
-    }
-
-    // Invia notifica push
-    try {
-      for (const condoId of targetCondominioIds) {
-        await queuePush({
-          title: form.importante ? 'Avviso importante' : 'Nuovo avviso',
-          body: form.titolo.trim(),
-          url: '/app',
-          condominio_id: condoId,
-          ruolo: 'condomino',
-        })
-      }
-    } catch (e) {
-      console.warn('Notifica non inviata:', e)
     }
 
     setShowForm(false)

@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Building2, Wrench, Shield } from 'lucide-react'
 import InstallPrompt from '../components/InstallPrompt'
-import { PushNotifications } from '@capacitor/push-notifications'
-import { Capacitor } from '@capacitor/core'
 
 export default function Login() {
   const [tab, setTab] = useState('condomino')
@@ -18,7 +16,6 @@ export default function Login() {
   const { loginWithCode, loginFornitore, loginAdmin } = useAuth()
   const navigate = useNavigate()
 
-  // Carica codice/email salvati
   useEffect(() => {
     const savedCodice = localStorage.getItem('marino_saved_codice')
     const savedEmail = localStorage.getItem('marino_saved_email')
@@ -29,18 +26,6 @@ export default function Login() {
       if (savedEmail) setEmail(savedEmail)
     }
   }, [])
-
-  async function registraNotifiche() {
-    if (!Capacitor.isNativePlatform()) return
-    try {
-      const perm = await PushNotifications.requestPermissions()
-      if (perm.receive === 'granted') {
-        await PushNotifications.register()
-      }
-    } catch (e) {
-      console.log('Notifiche non attivate', e)
-    }
-  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -62,7 +47,6 @@ export default function Login() {
           localStorage.removeItem('marino_saved_codice')
           localStorage.removeItem('marino_remember')
         }
-        await registraNotifiche()
         if (result.data && result.data.needsContact) navigate('/app/completa-profilo')
         else navigate('/app')
       } else if (tab === 'fornitore') {
@@ -75,7 +59,6 @@ export default function Login() {
           localStorage.removeItem('marino_saved_codice')
           localStorage.removeItem('marino_remember')
         }
-        await registraNotifiche()
         navigate('/fornitore')
       } else {
         result = await loginAdmin(email, password)
