@@ -23,8 +23,7 @@ const STATI = {
   completato: { label: 'Completato', color: 'bg-green-100 text-green-700' },
   chiuso: { label: 'Chiuso', color: 'bg-slate-100 text-slate-500' },
 }
-const INP =
-  'w-full border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-teal-500'
+const INP = 'w-full border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-teal-500'
 const SEL = 'border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white'
 
 export default function AdminInterventi() {
@@ -66,9 +65,7 @@ export default function AdminInterventi() {
     const [i, f, c] = await Promise.all([
       supabase
         .from('interventi')
-        .select(
-          '*, condominio:condomini(nome, indirizzo, citta, cap, codice_fiscale), fornitore:fornitori(nome, ragione_sociale)'
-        )
+        .select('*, condominio:condomini(nome, indirizzo, citta, cap, codice_fiscale), fornitore:fornitori(nome, ragione_sociale)')
         .order('created_at', { ascending: false }),
       supabase.from('fornitori').select('*').eq('attivo', true),
       supabase.from('condomini').select('id, nome').eq('attivo', true).order('nome'),
@@ -81,12 +78,8 @@ export default function AdminInterventi() {
 
   const lista = useMemo(() => {
     let rows = [...interventi]
-    if (filtroStato !== 'tutti') {
-      rows = rows.filter((x) => x.stato === filtroStato)
-    }
-    if (filtroCondominio !== 'tutti') {
-      rows = rows.filter((x) => x.condominio_id === filtroCondominio)
-    }
+    if (filtroStato !== 'tutti') rows = rows.filter((x) => x.stato === filtroStato)
+    if (filtroCondominio !== 'tutti') rows = rows.filter((x) => x.condominio_id === filtroCondominio)
     rows.sort((a, b) => {
       const ta = a.created_at ? new Date(a.created_at).getTime() : 0
       const tb = b.created_at ? new Date(b.created_at).getTime() : 0
@@ -121,9 +114,7 @@ export default function AdminInterventi() {
       }
     }
 
-    const fornitore = form.fornitore_id
-      ? fornitori.find((x) => x.id === form.fornitore_id)
-      : null
+    const fornitore = form.fornitore_id ? fornitori.find((x) => x.id === form.fornitore_id) : null
 
     const { error } = await supabase.from('interventi').insert({
       titolo: form.titolo,
@@ -142,17 +133,11 @@ export default function AdminInterventi() {
     }
 
     try {
-      const nomeForn = fornitore
-        ? fornitore.ragione_sociale || fornitore.nome
-        : 'non ancora assegnato'
+      const nomeForn = fornitore ? (fornitore.ragione_sociale || fornitore.nome) : 'non ancora assegnato'
       await supabase.from('notizie').insert({
         condominio_id: form.condominio_id,
         titolo: 'Nuovo intervento: ' + form.titolo,
-        contenuto:
-          (form.descrizione ? form.descrizione + ' ' : '') +
-          'Stato lavori aggiornato. Fornitore: ' +
-          nomeForn +
-          '.',
+        contenuto: (form.descrizione ? form.descrizione + ' ' : '') + 'Stato lavori aggiornato. Fornitore: ' + nomeForn + '.',
         published_at: new Date().toISOString(),
       })
     } catch (_) {}
@@ -166,9 +151,7 @@ export default function AdminInterventi() {
   async function handleDelete(id, titolo, path) {
     if (!confirm('Eliminare intervento "' + (titolo || '') + '"?')) return
     if (path) {
-      try {
-        await supabase.storage.from('interventi').remove([path])
-      } catch (_) {}
+      try { await supabase.storage.from('interventi').remove([path]) } catch (_) {}
     }
     const { error } = await supabase.from('interventi').delete().eq('id', id)
     if (error) alert('Errore: ' + error.message)
@@ -176,10 +159,7 @@ export default function AdminInterventi() {
   }
 
   async function assegnaFornitore(id, fornitoreId) {
-    await supabase
-      .from('interventi')
-      .update({ fornitore_id: fornitoreId, stato: 'aperto' })
-      .eq('id', id)
+    await supabase.from('interventi').update({ fornitore_id: fornitoreId, stato: 'aperto' }).eq('id', id)
     loadAll()
   }
 
@@ -257,11 +237,7 @@ export default function AdminInterventi() {
       />
 
       <div className="flex flex-wrap gap-2">
-        <select
-          value={filtroStato}
-          onChange={(e) => setFiltroStato(e.target.value)}
-          className={SEL}
-        >
+        <select value={filtroStato} onChange={(e) => setFiltroStato(e.target.value)} className={SEL}>
           <option value="tutti">Stato: tutti</option>
           <option value="da_aprire">Da aprire</option>
           <option value="aperto">Aperto</option>
@@ -269,23 +245,13 @@ export default function AdminInterventi() {
           <option value="completato">Completato</option>
           <option value="chiuso">Chiuso</option>
         </select>
-        <select
-          value={filtroCondominio}
-          onChange={(e) => setFiltroCondominio(e.target.value)}
-          className={SEL}
-        >
+        <select value={filtroCondominio} onChange={(e) => setFiltroCondominio(e.target.value)} className={SEL}>
           <option value="tutti">Condominio: tutti</option>
           {condomini.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}
-            </option>
+            <option key={c.id} value={c.id}>{c.nome}</option>
           ))}
         </select>
-        <select
-          value={ordineData}
-          onChange={(e) => setOrdineData(e.target.value)}
-          className={SEL}
-        >
+        <select value={ordineData} onChange={(e) => setOrdineData(e.target.value)} className={SEL}>
           <option value="desc">Data: più recenti</option>
           <option value="asc">Data: più vecchi</option>
         </select>
@@ -296,71 +262,25 @@ export default function AdminInterventi() {
           <div className="bg-white rounded-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto shadow-xl">
             <div className="flex justify-between mb-4">
               <h2 className="font-semibold text-lg">Nuovo intervento</h2>
-              <button type="button" onClick={() => setShowForm(false)}>
-                <X size={20} />
-              </button>
+              <button type="button" onClick={() => setShowForm(false)}><X size={20} /></button>
             </div>
             <form onSubmit={handleCreate} className="space-y-3">
-              <input
-                required
-                placeholder="Titolo *"
-                value={form.titolo}
-                onChange={(e) => setForm({ ...form, titolo: e.target.value })}
-                className={INP}
-              />
-              <textarea
-                rows={3}
-                placeholder="Descrizione"
-                value={form.descrizione}
-                onChange={(e) => setForm({ ...form, descrizione: e.target.value })}
-                className={INP}
-              />
-              <select
-                required
-                value={form.condominio_id}
-                onChange={(e) => setForm({ ...form, condominio_id: e.target.value })}
-                className={INP}
-              >
+              <input required placeholder="Titolo *" value={form.titolo} onChange={(e) => setForm({ ...form, titolo: e.target.value })} className={INP} />
+              <textarea rows={3} placeholder="Descrizione" value={form.descrizione} onChange={(e) => setForm({ ...form, descrizione: e.target.value })} className={INP} />
+              <select required value={form.condominio_id} onChange={(e) => setForm({ ...form, condominio_id: e.target.value })} className={INP}>
                 <option value="">Condominio *</option>
-                {condomini.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
+                {condomini.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
               </select>
-              <select
-                value={form.fornitore_id}
-                onChange={(e) => setForm({ ...form, fornitore_id: e.target.value })}
-                className={INP}
-              >
+              <select value={form.fornitore_id} onChange={(e) => setForm({ ...form, fornitore_id: e.target.value })} className={INP}>
                 <option value="">Fornitore (opzionale)</option>
-                {fornitori.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.ragione_sociale || f.nome}
-                  </option>
-                ))}
+                {fornitori.map((f) => <option key={f.id} value={f.id}>{f.ragione_sociale || f.nome}</option>)}
               </select>
               <div>
                 <label className="block text-sm font-medium mb-1">PDF allegato (opzionale)</label>
-                <input
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      file: e.target.files && e.target.files[0] ? e.target.files[0] : null,
-                    })
-                  }
-                />
-                {form.file ? (
-                  <p className="text-xs text-slate-500 mt-1">{form.file.name}</p>
-                ) : null}
+                <input type="file" accept=".pdf,application/pdf" onChange={(e) => setForm({ ...form, file: e.target.files && e.target.files[0] ? e.target.files[0] : null })} />
+                {form.file ? <p className="text-xs text-slate-500 mt-1">{form.file.name}</p> : null}
               </div>
-              <button
-                type="submit"
-                disabled={saving}
-                className="w-full bg-teal-600 text-white py-3 rounded-xl font-medium disabled:opacity-60"
-              >
+              <button type="submit" disabled={saving} className="w-full bg-teal-600 text-white py-3 rounded-xl font-medium disabled:opacity-60">
                 {saving ? 'Salvataggio...' : 'Crea intervento'}
               </button>
             </form>
@@ -380,10 +300,7 @@ export default function AdminInterventi() {
       ) : (
         <div className="space-y-3">
           {lista.map((i) => (
-            <div
-              key={i.id}
-              className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4"
-            >
+            <div key={i.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
               <div className="flex justify-between gap-2">
                 <div className="flex items-start gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -391,9 +308,7 @@ export default function AdminInterventi() {
                   </div>
                   <div className="min-w-0">
                     <h3 className="font-medium text-slate-800">{i.titolo}</h3>
-                    <p className="text-sm text-slate-500">
-                      {i.condominio && i.condominio.nome}
-                    </p>
+                    <p className="text-sm text-slate-500">{i.condominio && i.condominio.nome}</p>
                     {i.condominio && indirizzoCompleto(i.condominio) ? (
                       <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
                         <MapPin size={12} /> {indirizzoCompleto(i.condominio)}
@@ -406,50 +321,155 @@ export default function AdminInterventi() {
                     ) : null}
                   </div>
                 </div>
-                <span
-                  className={
-                    'text-xs px-2 py-0.5 rounded-full shrink-0 ' +
-                    ((STATI[i.stato] && STATI[i.stato].color) || '')
-                  }
-                >
+                <span className={'text-xs px-2 py-0.5 rounded-full shrink-0 ' + ((STATI[i.stato] && STATI[i.stato].color) || '')}>
                   {(STATI[i.stato] && STATI[i.stato].label) || i.stato}
                 </span>
               </div>
-              {i.descrizione ? (
-                <p className="text-sm text-slate-600 mt-2">{i.descrizione}</p>
-              ) : null}
+              {i.descrizione ? <p className="text-sm text-slate-600 mt-2">{i.descrizione}</p> : null}
               <p className="text-xs text-slate-400 mt-2">
-                {i.fornitore
-                  ? 'Fornitore: ' + (i.fornitore.ragione_sociale || i.fornitore.nome)
-                  : 'Non assegnato'}
-                {i.created_at
-                  ? ' · ' + format(new Date(i.created_at), 'd MMM yyyy', { locale: it })
-                  : ''}
+                {i.fornitore ? 'Fornitore: ' + (i.fornitore.ragione_sociale || i.fornitore.nome) : 'Non assegnato'}
+                {i.created_at ? ' · ' + format(new Date(i.created_at), 'd MMM yyyy', { locale: it }) : ''}
               </p>
               {i.note_admin ? (
                 <div className="mt-2 bg-teal-50 border border-teal-100 rounded-lg p-2 text-xs text-slate-700 whitespace-pre-wrap">
-                  <span className="font-medium text-teal-800">Note amministratore:</span>
-                  {'\n'}
-                  {i.note_admin}
+                  <span className="font-medium text-teal-800">Note amministratore:</span>{'\n'}{i.note_admin}
                 </div>
               ) : null}
               {i.note_fornitore ? (
                 <div className="mt-2 bg-amber-50 border border-amber-100 rounded-lg p-2 text-xs text-slate-700 whitespace-pre-wrap">
-                  <span className="font-medium text-amber-800">Note fornitore:</span>
-                  {'\n'}
-                  {i.note_fornitore}
+                  <span className="font-medium text-amber-800">Note fornitore:</span>{'\n'}{i.note_fornitore}
                 </div>
               ) : null}
               {i.foto_paths && i.foto_paths.length > 0 ? (
-                <p className="text-xs text-teal-700 mt-1 flex items-center gap-1">
-                  <Image size={12} /> {i.foto_paths.length} foto del fornitore
-                </p>
+                <p className="text-xs text-teal-700 mt-1 flex items-center gap-1"><Image size={12} /> {i.foto_paths.length} foto del fornitore</p>
               ) : null}
               <div className="flex flex-wrap gap-2 mt-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDetail(i)
-                    setNotaAdmin('')
-                  }}
-                  className="
+                <button type="button" onClick={() => { setDetail(i); setNotaAdmin('') }} className="text-xs px-3 py-1.5 bg-teal-50 text-teal-800 rounded-lg">
+                  Dettaglio
+                </button>
+                {i.file_path ? (
+                  <button type="button" onClick={() => downloadPdf(i)} className="text-xs px-3 py-1.5 bg-slate-100 rounded-lg flex items-center gap-1">
+                    <Download size={12} /> PDF
+                  </button>
+                ) : null}
+                {!i.fornitore_id && fornitori.length > 0 ? (
+                  <select className="text-xs border rounded-lg px-2 py-1" defaultValue="" onChange={(e) => { if (e.target.value) assegnaFornitore(i.id, e.target.value) }}>
+                    <option value="">Assegna fornitore...</option>
+                    {fornitori.map((f) => <option key={f.id} value={f.id}>{f.ragione_sociale || f.nome}</option>)}
+                  </select>
+                ) : null}
+                {i.stato !== 'chiuso' ? (
+                  <button type="button" onClick={() => setStato(i.id, 'chiuso')} className="text-xs px-3 py-1.5 bg-green-50 text-green-800 rounded-lg flex items-center gap-1">
+                    <CheckCircle size={12} /> Chiudi
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setStato(i.id, 'aperto')} className="text-xs px-3 py-1.5 bg-blue-50 text-blue-800 rounded-lg">
+                    Riapri
+                  </button>
+                )}
+                <button type="button" onClick={() => handleDelete(i.id, i.titolo, i.file_path)} className="text-xs px-3 py-1.5 bg-red-50 text-red-700 rounded-lg flex items-center gap-1">
+                  <Trash2 size={12} /> Elimina
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {detail ? (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto shadow-xl">
+            <div className="flex justify-between mb-4">
+              <h2 className="font-semibold text-lg">Dettaglio intervento</h2>
+              <button type="button" onClick={() => setDetail(null)}><X size={20} /></button>
+            </div>
+            <h3 className="font-medium text-slate-800">{detail.titolo}</h3>
+            <p className="text-sm text-slate-500 mt-1">
+              {detail.condominio && detail.condominio.nome}
+              {detail.fornitore ? ' · Fornitore: ' + (detail.fornitore.ragione_sociale || detail.fornitore.nome) : ''}
+            </p>
+            {detail.condominio && indirizzoCompleto(detail.condominio) ? (
+              <p className="text-sm text-slate-500 flex items-center gap-1 mt-1">
+                <MapPin size={14} /> {indirizzoCompleto(detail.condominio)}
+              </p>
+            ) : null}
+            {detail.condominio && detail.condominio.codice_fiscale ? (
+              <p className="text-sm text-slate-600 mt-1">
+                <span className="font-medium">C.F. condominio:</span> {detail.condominio.codice_fiscale}
+              </p>
+            ) : null}
+            <span className={'inline-block mt-2 text-xs px-2 py-0.5 rounded-full ' + ((STATI[detail.stato] && STATI[detail.stato].color) || '')}>
+              {(STATI[detail.stato] && STATI[detail.stato].label) || detail.stato}
+            </span>
+            {detail.descrizione ? <p className="text-sm text-slate-700 mt-3 bg-slate-50 rounded-xl p-3">{detail.descrizione}</p> : null}
+
+            <div className="mt-4">
+              <h4 className="text-sm font-medium text-slate-700 mb-2 flex items-center gap-1">
+                <MessageSquare size={14} /> Note amministratore
+              </h4>
+              {detail.note_admin ? (
+                <div className="bg-teal-50 border border-teal-100 rounded-xl p-3 text-sm whitespace-pre-wrap mb-2">{detail.note_admin}</div>
+              ) : (
+                <p className="text-xs text-slate-400 mb-2">Nessuna nota admin ancora</p>
+              )}
+              <div className="flex gap-2">
+                <input
+                  value={notaAdmin}
+                  onChange={(e) => setNotaAdmin(e.target.value)}
+                  placeholder="Aggiungi una nota..."
+                  className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500"
+                />
+                <button type="button" onClick={salvaNotaAdmin} disabled={savingNota || !notaAdmin.trim()} className="px-4 py-2 bg-teal-600 text-white rounded-xl text-sm disabled:opacity-50">
+                  {savingNota ? '...' : 'Salva'}
+                </button>
+              </div>
+            </div>
+
+            {detail.note_fornitore ? (
+              <div className="mt-4">
+                <h4 className="text-sm font-medium text-slate-700 mb-1">Note fornitore</h4>
+                <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-sm whitespace-pre-wrap">{detail.note_fornitore}</div>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 mt-3">Nessuna nota del fornitore</p>
+            )}
+
+            {detail.foto_paths && detail.foto_paths.length > 0 ? (
+              <div className="mt-3">
+                <h4 className="text-sm font-medium text-slate-700 mb-2">Foto fornitore</h4>
+                <div className="grid grid-cols-3 gap-2">
+                  {detail.foto_paths.map((path) => (
+                    <div key={path} className="aspect-square rounded-xl overflow-hidden bg-slate-100">
+                      {fotoUrls[path] ? (
+                        <a href={fotoUrls[path]} target="_blank" rel="noreferrer">
+                          <img src={fotoUrls[path]} alt="Foto" className="w-full h-full object-cover" />
+                        </a>
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-slate-300"><Image size={24} /></div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap gap-2 mt-4">
+              {detail.stato !== 'chiuso' ? (
+                <button type="button" onClick={() => setStato(detail.id, 'chiuso')} className="text-sm px-4 py-2 bg-green-600 text-white rounded-xl">
+                  Chiudi intervento
+                </button>
+              ) : (
+                <button type="button" onClick={() => setStato(detail.id, 'aperto')} className="text-sm px-4 py-2 bg-blue-600 text-white rounded-xl">
+                  Riapri intervento
+                </button>
+              )}
+              <button type="button" onClick={() => setDetail(null)} className="text-sm px-4 py-2 bg-slate-100 rounded-xl">
+                Chiudi finestra
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
