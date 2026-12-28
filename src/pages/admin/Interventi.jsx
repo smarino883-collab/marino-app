@@ -9,6 +9,8 @@ import {
   Image,
   CheckCircle,
   MessageSquare,
+  MapPin,
+  Building2,
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
@@ -35,6 +37,7 @@ export default function AdminInterventi() {
   const [detail, setDetail] = useState(null)
   const [fotoUrls, setFotoUrls] = useState({})
   const [filtroStato, setFiltroStato] = useState('tutti')
+  const [filtroCondominio, setFiltroCondominio] = useState('tutti')
   const [ordineData, setOrdineData] = useState('desc')
   const [notaAdmin, setNotaAdmin] = useState('')
   const [savingNota, setSavingNota] = useState(false)
@@ -63,10 +66,12 @@ export default function AdminInterventi() {
     const [i, f, c] = await Promise.all([
       supabase
         .from('interventi')
-        .select('*, condominio:condomini(nome), fornitore:fornitori(nome, ragione_sociale)')
+        .select(
+          '*, condominio:condomini(nome, indirizzo, citta, cap, codice_fiscale), fornitore:fornitori(nome, ragione_sociale)'
+        )
         .order('created_at', { ascending: false }),
       supabase.from('fornitori').select('*').eq('attivo', true),
-      supabase.from('condomini').select('id, nome').eq('attivo', true),
+      supabase.from('condomini').select('id, nome').eq('attivo', true).order('nome'),
     ])
     setInterventi(i.data || [])
     setFornitori(f.data || [])
@@ -79,13 +84,16 @@ export default function AdminInterventi() {
     if (filtroStato !== 'tutti') {
       rows = rows.filter((x) => x.stato === filtroStato)
     }
+    if (filtroCondominio !== 'tutti') {
+      rows = rows.filter((x) => x.condominio_id === filtroCondominio)
+    }
     rows.sort((a, b) => {
       const ta = a.created_at ? new Date(a.created_at).getTime() : 0
       const tb = b.created_at ? new Date(b.created_at).getTime() : 0
       return ordineData === 'desc' ? tb - ta : ta - tb
     })
     return rows
-  }, [interventi, filtroStato, ordineData])
+  }, [interventi, filtroStato, filtroCondominio, ordineData])
 
   async function loadFotoUrls(paths) {
     const urls = {}
@@ -225,6 +233,11 @@ export default function AdminInterventi() {
     URL.revokeObjectURL(url)
   }
 
+  function indirizzoCompleto(c) {
+    if (!c) return ''
+    return [c.indirizzo, c.cap, c.citta].filter(Boolean).join(' · ')
+  }
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -255,6 +268,18 @@ export default function AdminInterventi() {
           <option value="in_corso">In corso</option>
           <option value="completato">Completato</option>
           <option value="chiuso">Chiuso</option>
+        </select>
+        <select
+          value={filtroCondominio}
+          onChange={(e) => setFiltroCondominio(e.target.value)}
+          className={SEL}
+        >
+          <option value="tutti">Condominio: tutti</option>
+          {condomini.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
+            </option>
+          ))}
         </select>
         <select
           value={ordineData}
@@ -350,7 +375,7 @@ export default function AdminInterventi() {
           <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3">
             <Wrench size={24} />
           </div>
-          <p>Nessun intervento{filtroStato !== 'tutti' ? ' con questo filtro' : ''}</p>
+          <p>Nessun intervento{filtroStato !== 'tutti' || filtroCondominio !== 'tutti' ? ' con questi filtri' : ''}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -369,6 +394,16 @@ export default function AdminInterventi() {
                     <p className="text-sm text-slate-500">
                       {i.condominio && i.condominio.nome}
                     </p>
+                    {i.condominio && indirizzoCompleto(i.condominio) ? (
+                      <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                        <MapPin size={12} /> {indirizzoCompleto(i.condominio)}
+                      </p>
+                    ) : null}
+                    {i.condominio && i.condominio.codice_fiscale ? (
+                      <p className="text-xs text-slate-400 flex items-center gap-1">
+                        <Building2 size={12} /> CF: {i.condominio.codice_fiscale}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
                 <span
@@ -417,193 +452,4 @@ export default function AdminInterventi() {
                     setDetail(i)
                     setNotaAdmin('')
                   }}
-                  className="text-xs px-3 py-1.5 bg-teal-50 text-teal-800 rounded-lg"
-                >
-                  Dettaglio
-                </button>
-                {i.file_path ? (
-                  <button
-                    type="button"
-                    onClick={() => downloadPdf(i)}
-                    className="text-xs px-3 py-1.5 bg-slate-100 rounded-lg flex items-center gap-1"
-                  >
-                    <Download size={12} /> PDF
-                  </button>
-                ) : null}
-                {!i.fornitore_id && fornitori.length > 0 ? (
-                  <select
-                    className="text-xs border rounded-lg px-2 py-1"
-                    defaultValue=""
-                    onChange={(e) => {
-                      if (e.target.value) assegnaFornitore(i.id, e.target.value)
-                    }}
-                  >
-                    <option value="">Assegna fornitore...</option>
-                    {fornitori.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.ragione_sociale || f.nome}
-                      </option>
-                    ))}
-                  </select>
-                ) : null}
-                {i.stato !== 'chiuso' ? (
-                  <button
-                    type="button"
-                    onClick={() => setStato(i.id, 'chiuso')}
-                    className="text-xs px-3 py-1.5 bg-green-50 text-green-800 rounded-lg flex items-center gap-1"
-                  >
-                    <CheckCircle size={12} /> Chiudi
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setStato(i.id, 'aperto')}
-                    className="text-xs px-3 py-1.5 bg-blue-50 text-blue-800 rounded-lg"
-                  >
-                    Riapri
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => handleDelete(i.id, i.titolo, i.file_path)}
-                  className="text-xs px-3 py-1.5 bg-red-50 text-red-700 rounded-lg flex items-center gap-1"
-                >
-                  <Trash2 size={12} /> Elimina
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {detail ? (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto shadow-xl">
-            <div className="flex justify-between mb-4">
-              <h2 className="font-semibold text-lg">Dettaglio intervento</h2>
-              <button type="button" onClick={() => setDetail(null)}>
-                <X size={20} />
-              </button>
-            </div>
-            <h3 className="font-medium text-slate-800">{detail.titolo}</h3>
-            <p className="text-sm text-slate-500 mt-1">
-              {detail.condominio && detail.condominio.nome}
-              {detail.fornitore
-                ? ' · Fornitore: ' +
-                  (detail.fornitore.ragione_sociale || detail.fornitore.nome)
-                : ''}
-            </p>
-            <span
-              className={
-                'inline-block mt-2 text-xs px-2 py-0.5 rounded-full ' +
-                ((STATI[detail.stato] && STATI[detail.stato].color) || '')
-              }
-            >
-              {(STATI[detail.stato] && STATI[detail.stato].label) || detail.stato}
-            </span>
-            {detail.descrizione ? (
-              <p className="text-sm text-slate-700 mt-3 bg-slate-50 rounded-xl p-3">
-                {detail.descrizione}
-              </p>
-            ) : null}
-
-            <div className="mt-4">
-              <h4 className="text-sm font-medium text-slate-700 mb-2 flex items-center gap-1">
-                <MessageSquare size={14} /> Note amministratore
-              </h4>
-              {detail.note_admin ? (
-                <div className="bg-teal-50 border border-teal-100 rounded-xl p-3 text-sm whitespace-pre-wrap mb-2">
-                  {detail.note_admin}
-                </div>
-              ) : (
-                <p className="text-xs text-slate-400 mb-2">Nessuna nota admin ancora</p>
-              )}
-              <div className="flex gap-2">
-                <input
-                  value={notaAdmin}
-                  onChange={(e) => setNotaAdmin(e.target.value)}
-                  placeholder="Aggiungi una nota..."
-                  className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500"
-                />
-                <button
-                  type="button"
-                  onClick={salvaNotaAdmin}
-                  disabled={savingNota || !notaAdmin.trim()}
-                  className="px-4 py-2 bg-teal-600 text-white rounded-xl text-sm disabled:opacity-50"
-                >
-                  {savingNota ? '...' : 'Salva'}
-                </button>
-              </div>
-            </div>
-
-            {detail.note_fornitore ? (
-              <div className="mt-4">
-                <h4 className="text-sm font-medium text-slate-700 mb-1">Note fornitore</h4>
-                <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-sm whitespace-pre-wrap">
-                  {detail.note_fornitore}
-                </div>
-              </div>
-            ) : (
-              <p className="text-xs text-slate-400 mt-3">Nessuna nota del fornitore</p>
-            )}
-
-            {detail.foto_paths && detail.foto_paths.length > 0 ? (
-              <div className="mt-3">
-                <h4 className="text-sm font-medium text-slate-700 mb-2">Foto fornitore</h4>
-                <div className="grid grid-cols-3 gap-2">
-                  {detail.foto_paths.map((path) => (
-                    <div
-                      key={path}
-                      className="aspect-square rounded-xl overflow-hidden bg-slate-100"
-                    >
-                      {fotoUrls[path] ? (
-                        <a href={fotoUrls[path]} target="_blank" rel="noreferrer">
-                          <img
-                            src={fotoUrls[path]}
-                            alt="Foto"
-                            className="w-full h-full object-cover"
-                          />
-                        </a>
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-slate-300">
-                          <Image size={24} />
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            <div className="flex flex-wrap gap-2 mt-4">
-              {detail.stato !== 'chiuso' ? (
-                <button
-                  type="button"
-                  onClick={() => setStato(detail.id, 'chiuso')}
-                  className="text-sm px-4 py-2 bg-green-600 text-white rounded-xl"
-                >
-                  Chiudi intervento
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setStato(detail.id, 'aperto')}
-                  className="text-sm px-4 py-2 bg-blue-600 text-white rounded-xl"
-                >
-                  Riapri intervento
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setDetail(null)}
-                className="text-sm px-4 py-2 bg-slate-100 rounded-xl"
-              >
-                Chiudi finestra
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </div>
-  )
-}
+                  className="

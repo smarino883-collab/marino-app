@@ -2,33 +2,15 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { Mail, User, Home, ArrowRight } from 'lucide-react'
-import { enablePush, pushSupported } from '../../lib/push'
 
 export default function CompletaProfilo() {
-  const { user, profile, condominio, saveCondominoContact } = useAuth()
+  const { profile, condominio, saveCondominoContact } = useAuth()
   const navigate = useNavigate()
   const [nome, setNome] = useState((profile && profile.nome) || '')
   const [email, setEmail] = useState((profile && profile.email) || '')
   const [unita, setUnita] = useState((profile && profile.unita) || '')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-
-  async function tryEnablePush() {
-    if (!pushSupported()) {
-      alert('Questo browser non supporta le notifiche push')
-      return
-    }
-    const res = await enablePush({
-      ruolo: 'condomino',
-      user_id: user && user.id ? user.id : null,
-      condominio_id: condominio && condominio.id ? condominio.id : null,
-    })
-    if (res && res.ok) {
-      alert('Notifiche attivate correttamente')
-    } else {
-      alert('Notifiche non attivate: ' + ((res && res.error) || 'errore sconosciuto'))
-    }
-  }
 
   async function handleSave(e) {
     e.preventDefault()
@@ -46,15 +28,13 @@ export default function CompletaProfilo() {
       email: (email || '').trim(),
       unita: (unita || '').trim(),
     })
+    setLoading(false)
 
     if (res.error) {
-      setLoading(false)
       setError(res.error)
       return
     }
 
-    await tryEnablePush()
-    setLoading(false)
     navigate('/app', { replace: true })
   }
 

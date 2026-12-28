@@ -1,3 +1,4 @@
+import PushRegister from './components/PushRegister'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import Layout from './components/Layout'
@@ -113,6 +114,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <PushRegister />
         <AppRoutes />
       </AuthProvider>
     </BrowserRouter>

@@ -16,7 +16,6 @@ import {
   Bell,
 } from 'lucide-react'
 import { useState } from 'react'
-import PushPrompt from './PushPrompt'
 import InstallPrompt from './InstallPrompt'
 
 export default function Layout() {
@@ -236,7 +235,6 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
-      <PushPrompt />
       <InstallPrompt />
     </div>
   )
